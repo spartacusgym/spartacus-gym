@@ -1,0 +1,86 @@
+import "server-only";
+import type { SocioEstadoRow } from "@/shared/supabase/database.types";
+import { createServerSupabase } from "@/shared/supabase/server";
+import type { StatusFilter } from "../domain/status";
+
+export interface MemberListParams {
+  q?: string;
+  status: StatusFilter;
+}
+
+/** Escapes PostgREST filter syntax characters in a user search term. */
+function searchTerm(q: string): string {
+  return q.replace(/[,()*%\\]/g, " ").trim();
+}
+
+export async function listMembers({ q, status }: MemberListParams): Promise<SocioEstadoRow[]> {
+  const supabase = await createServerSupabase();
+  let query = supabase.from("socios_estado").select("*").order("nombre").limit(500);
+
+  if (status === "inactivos") query = query.eq("activo", false);
+  else {
+    query = query.eq("activo", true);
+    if (status !== "todos") query = query.eq("estado", status);
+  }
+
+  const term = q ? searchTerm(q) : "";
+  if (term) {
+    const digits = term.replace(/\D/g, "");
+    query = digits.length >= 3 ? query.ilike("telefono", `%${digits}%`) : query.ilike("nombre", `%${term}%`);
+  }
+
+  const { data, error } = await query;
+  if (error) throw new Error(`No se pudieron cargar los socios: ${error.message}`);
+  return data ?? [];
+}
+
+export async function getMember(id: string): Promise<SocioEstadoRow | null> {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.from("socios_estado").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(`No se pudo cargar el socio: ${error.message}`);
+  return data;
+}
+
+export async function getWeightHistory(memberId: string) {
+  const supabase = await createServerSupabase();
+  const { data } = await supabase
+    .from("medidas")
+    .select("id, peso_kg, fecha")
+    .eq("socio_id", memberId)
+    .order("fecha", { ascending: false })
+    .order("creado_en", { ascending: false })
+    .limit(12);
+  return data ?? [];
+}
+
+export interface MemberCounts {
+  total: number;
+  activo: number;
+  por_vencer: number;
+  vencido: number;
+  sin_plan: number;
+}
+
+export async function getMemberCounts(): Promise<MemberCounts> {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.from("socios_estado").select("estado").eq("activo", true);
+  if (error) throw new Error(`No se pudieron contar los socios: ${error.message}`);
+  const counts: MemberCounts = { total: 0, activo: 0, por_vencer: 0, vencido: 0, sin_plan: 0 };
+  for (const row of data ?? []) {
+    counts.total += 1;
+    counts[row.estado] += 1;
+  }
+  return counts;
+}
+
+export async function listExpiringSoon(): Promise<SocioEstadoRow[]> {
+  const supabase = await createServerSupabase();
+  const { data } = await supabase
+    .from("socios_estado")
+    .select("*")
+    .eq("activo", true)
+    .in("estado", ["por_vencer", "vencido"])
+    .order("fecha_vencimiento", { ascending: true })
+    .limit(10);
+  return data ?? [];
+}

@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+.env*.local
+.env
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+supabase/.temp/
+coverage/
+npm-debug.log*
+
+# Real member spreadsheets stay local (personal data, Ley 1581)
+/*.xlsx
+/*.xls
+/*.csv
