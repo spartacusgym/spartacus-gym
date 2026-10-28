@@ -1,410 +1,395 @@
-# PRD MVP – Spartacus Gym · App web de gestión
+# PRD – Spartacus Gym · Sitio web y panel de gestión
 
-Versión 1.1 · 27 de octubre de 2026 · Basado en el PRD v1.0 de @SEBASTIAN (27 oct 2026)
+Versión 1.3 · 28 de octubre de 2026 · Reemplaza la v1.2
 
-**Cambios frente a v1.0**
+**Cambios frente a v1.2**
 
-- El producto se llama **Spartacus Gym** y adopta la identidad visual del logo: amarillo y negro (sección 2).
-- El **inicio de sesión** se detalla como módulo propio: correo y contraseña, roles, recuperación y sin registro público (sección 6).
-- Se agrega el **importador de socios desde Excel** (`.xlsx` y `.xls`, también `.csv`) como requerimiento P0 de la fase 1, porque es la vía para cargar los ~160 socios actuales (sección 7).
-- El modelo de datos agrega `perfiles` (sobre Supabase Auth), `importaciones` y los campos de autorización de datos del socio (sección 9).
-- El stack queda alineado con los otros proyectos del desarrollador: Next.js 16, Supabase, shadcn/ui y Vercel (sección 12).
-- El roadmap se reorganiza por fases ejecutables, cada una con criterio de "listo" (sección 14).
+- **La asistencia no bloquea nada.** El huellero está en espera de configurarse; toda la app (web, planes, socios, membresías, pagos, bienvenida y recordatorios de pago) funciona sin datos de asistencia. Solo los mensajes de «hace días no vienes» dependen de ella y se encienden cuando exista una fuente de asistencia (sección 4.1).
+- **Cada plan define su frecuencia:** todos los días, X días por semana o en un horario especial (días y franjas de horas). Se muestra en la web y en el panel (M6).
+
+**Cambios de v1.2 frente a v1.1**
+
+- El producto tiene **dos superficies**: un **sitio web público** (single page: planes, sobre el gimnasio y contacto directo por WhatsApp) y el **panel interno** que ya existe.
+- Se separan **planes** (el catálogo) y **membresías** (un plan asignado a un socio). Un socio tiene una sola membresía activa a la vez y un historial de membresías; puede **cancelar** y su fecha de cancelación queda registrada.
+- Hay **planes especiales** que se asignan en el panel pero no se muestran en la web.
+- Los **pagos** se registran a mano en el MVP y cubren periodos mensuales; la integración con una pasarela (Bold, Wompi, QR o Bre-B) queda **por definir** en una fase propia.
+- El **mensaje de bienvenida** se envía en el MVP con un clic por WhatsApp (enlace `wa.me`), sin proveedor de API.
+- La **integración con el huellero** pasa a una fase posterior.
+- El documento se **desglosa por módulos** (sección 4), cada uno con alcance, reglas y fase.
 
 ## 1. Resumen y contexto
 
-Spartacus Gym es una app web para administrar los ~160 socios del gimnasio: saber quién vence, quién dejó de asistir y contactarlo por WhatsApp de forma automática, con asistencia registrada por huellero.
+Spartacus Gym necesita dos cosas: que la gente de la ciudad encuentre el gimnasio, vea los planes y escriba por WhatsApp para inscribirse; y que el equipo lleve en un solo lugar quiénes son sus ~160 socios, qué membresía tiene cada uno, quién está al día con el pago y quién dejó de venir.
 
-**Problema.** Hoy el control de vencimientos y asistencia no está centralizado, por lo que se pierden pagos a tiempo y no se detecta a quienes están por abandonar el gimnasio. Los datos de los socios viven en planillas de Excel y cuadernos.
+**Problema.** Hoy los planes se explican uno a uno por chat, el control de pagos vive en cuadernos y planillas, y no hay un registro de quién canceló ni cuándo, así que no se sabe con certeza qué fechas de pago mensuales siguen vigentes.
 
-**Usuarios.**
+**Usuarios**
 
-- **Administrador (dueño):** ve todo, configura planes, mensajes y usuarios, importa socios y ve reportes.
-- **Recepcionista:** registra socios y pagos, marca asistencia manual y consulta estados. Sin acceso a configuración, usuarios ni importación.
-- **Socio:** no usa la app en el MVP; solo recibe mensajes y marca con su huella.
+| Usuario | Superficie | Qué hace |
+| --- | --- | --- |
+| Visitante (futuro socio) | Sitio web | Ve planes, conoce el gimnasio y escribe por WhatsApp |
+| Administrador (dueño) | Panel | Todo: planes, contenido del sitio, usuarios, importación, reportes |
+| Recepción | Panel | Registra socios, asigna membresías, registra pagos, envía bienvenidas |
+| Socio | — | No usa la app en el MVP; recibe mensajes por WhatsApp |
 
-**Supuestos.** Un solo gimnasio (una sede), un solo huellero, ~160 socios activos con crecimiento moderado, uso principal desde el computador o el celular de recepción.
+**Supuestos.** Una sede, ~160 socios con crecimiento moderado, uso del panel desde el computador o el celular de recepción, sitio web visitado principalmente desde celular.
 
 ## 2. Identidad visual Spartacus
 
-La app debe sentirse como Spartacus: fuerte, de alto contraste y con el amarillo como color de acción. Los colores salen del logo oficial (muestreados del archivo entregado).
+Los colores salen del logo oficial. La misma identidad aplica al sitio y al panel.
 
 | Token | Color | Uso |
 | --- | --- | --- |
-| Amarillo Spartacus | `#EFDB02` | Botones principales, foco, ítem activo del menú, cifras destacadas, logo |
-| Amarillo hover | `#D9C700` | Estado hover/pulsado del amarillo |
-| Negro Spartacus | `#141414` | Fondo general de la app |
-| Carbón | `#222421` | Fondo de tarjetas, barra lateral y fondo del logo original |
-| Carbón claro | `#2E302C` | Bordes, separadores, filas alternas |
-| Texto principal | `#F5F5F0` | Texto sobre fondos oscuros |
-| Texto secundario | `#A3A39A` | Etiquetas, ayudas, metadatos |
-| Texto sobre amarillo | `#141414` | Siempre negro sobre amarillo, nunca blanco |
+| Amarillo Spartacus | `#EFDB02` | Acción principal, foco, ítem activo, precios destacados, logo |
+| Amarillo hover | `#D9C700` | Hover/pulsado del amarillo |
+| Negro Spartacus | `#141414` | Fondo general |
+| Carbón | `#222421` | Tarjetas, barra lateral, fondo del logo original |
+| Carbón claro | `#2E302C` | Bordes y separadores |
+| Texto principal / secundario | `#F5F5F0` / `#A3A39A` | Texto sobre fondos oscuros |
+| Texto sobre amarillo | `#141414` | Siempre negro sobre amarillo |
 
-**Reglas**
-
-- **Tema oscuro por defecto** (negro + amarillo), coherente con el logo. No hay selector de tema en el MVP.
-- **El amarillo es escaso:** solo para la acción principal de cada pantalla, el foco y lo que exige atención. No se usa como fondo de grandes superficies.
-- **Estados con significado fijo**, siempre con texto o ícono además del color: *Activo* = verde (`#22C55E`), *Por vencer* = amarillo Spartacus, *Vencido* = rojo (`#EF4444`), *Inactivo/sin asistir* = naranja (`#F97316`).
-- **Contraste AA mínimo** (4,5:1). Amarillo sobre negro ≈ 13:1 y negro sobre amarillo cumplen; no usar texto gris oscuro sobre carbón.
-- **Tipografía:** títulos en una condensada y angular que recuerde el logotipo (Oswald, en mayúsculas, con tracking amplio); textos en Inter. Cifras tabulares en tablas y valores en pesos.
-- **Logo:** versión amarilla con fondo transparente (`public/brand/spartacus-logo.png`) centrada en el login y en tamaño pequeño en la barra lateral; el original con fondo negro se conserva para documentos. El ícono de la app (favicon y acceso directo en el celular) es el casco sobre negro.
-- **Mobile-first:** recepción registra desde el celular; botones de al menos 44 px y tablas que se convierten en tarjetas bajo 640 px.
+- Tema oscuro único. El amarillo es escaso: una acción principal por pantalla.
+- Estados siempre con texto o ícono además del color: *Al día* verde `#22C55E`, *Por vencer* amarillo, *Vencido* rojo `#EF4444`, *Cancelada / sin membresía* gris.
+- Títulos en Oswald mayúscula con tracking amplio (evoca el logotipo); textos en Inter; cifras tabulares.
+- Mobile-first: botones de al menos 44 px; tablas que pasan a tarjetas bajo 640 px.
+- El botón de WhatsApp del sitio usa el amarillo de la marca, no el verde de WhatsApp, con el ícono para reconocerlo.
 
 ## 3. Objetivos y métricas de éxito
 
-El MVP tiene éxito si el dueño deja de revisar cuadernos o planillas y los mensajes salen solos.
-
 | Objetivo | Métrica | Meta a 60 días |
 | --- | --- | --- |
-| Reducir socios vencidos sin renovar | % de socios que renuevan dentro de 5 días del vencimiento | +15 puntos vs. línea base |
-| Recuperar socios inactivos | % de socios con alerta de 3+ días que vuelven en 7 días | ≥ 30 % |
-| Centralizar datos | % de los ~160 socios cargados con los 6 datos clave | 100 % |
-| Carga inicial rápida | Tiempo para cargar la base actual de socios | < 1 hora, vía importador |
-| Automatizar asistencia | % de ingresos registrados por huellero | ≥ 90 % |
+| Convertir visitas en conversaciones | Clics a WhatsApp desde el sitio por semana | Línea base el primer mes, luego +20 % |
+| Centralizar datos | % de socios con membresía y fecha de pago registradas en el panel | 100 % |
+| Cobrar a tiempo | % de membresías activas pagadas dentro de 5 días de su fecha de pago | +15 puntos vs. línea base |
+| Saber quién se fue | Membresías cerradas con fecha y motivo de cancelación | 100 % de las bajas |
+| Bienvenida consistente | % de socios nuevos con bienvenida enviada el mismo día | ≥ 90 % |
 | Ahorrar tiempo | Minutos diarios en control manual | < 10 min |
 
-La línea base de renovación se mide el primer mes antes de activar los recordatorios.
+## 4. Desglose por módulos
 
-## 4. Alcance del MVP
-
-El MVP cubre el ciclo completo: cargar o registrar socio, cobrar plan, marcar asistencia, avisar. Todo lo demás queda para después.
-
-**Dentro del MVP**
-
-- Login con correo y contraseña y roles (administrador y recepcionista).
-- Gestión de usuarios internos por el administrador (crear, desactivar, restablecer contraseña).
-- Importador de socios desde Excel (`.xlsx`, `.xls`) y `.csv`, con plantilla descargable, vista previa y validación por fila.
-- CRUD de socios con nombre, teléfono, RH, EPS, edad y peso.
-- Catálogo de planes y asignación al socio (membresías).
-- Fecha de vencimiento calculada y estado (activo, por vencer, vencido).
-- Registro de pagos manual (efectivo, transferencia).
-- Asistencia desde el huellero y registro manual de respaldo.
-- Días sin asistir calculados por socio.
-- Mensajes automáticos por WhatsApp: bienvenida, motivación, por vencer y vencido.
-- Dashboard con vencimientos próximos, inactivos y socios activos.
-- Historial de mensajes enviados.
-
-**Fuera del MVP (v2)**
-
-- App o portal para el socio.
-- Pagos en línea.
-- Rutinas, medición de progreso, contabilidad e inventario.
-- Varias sedes, facturación electrónica.
-- Inicio de sesión con Google o enlaces mágicos.
-
-## 5. Planes y reglas de negocio
-
-Hay 5 planes con precio fijo en COP; el sistema los guarda como catálogo editable, no escritos en el código.
-
-| Plan | Precio (COP) | Duración | Cupo de personas | Límite de asistencia |
+| # | Módulo | Qué resuelve | En el MVP | Fase |
 | --- | --- | --- | --- | --- |
-| Plan Full | 90.000 | 30 días | 1 | Sin límite |
-| Plan 3 veces por semana | 75.000 | 30 días | 1 | 3 ingresos por semana |
-| Entrenamiento personalizado | 350.000 | 30 días (supuesto) | 1 | Según acuerdo |
-| Convenio Gran Caldas | 80.000 | 30 días (supuesto) | 1 | Sin límite (supuesto) |
-| Plan Pareja | 150.000 | 30 días (supuesto) | 2 | Sin límite (supuesto) |
+| M1 | Sitio web (landing) | Planes públicos, sobre el gimnasio, horario, ubicación y contacto por WhatsApp | Sí | 2 |
+| M2 | Contenido del sitio | El admin edita WhatsApp, textos, horario, dirección y redes sin tocar código | Sí | 2 |
+| M3 | Acceso y usuarios | Login, roles administrador y recepción, gestión de cuentas | Sí (hecho) | 1 |
+| M4 | Socios | Ficha con datos de contacto y salud, búsqueda, desactivación | Sí (hecho) | 1 |
+| M5 | Importador Excel | Carga masiva de socios desde `.xlsx`, `.xls` o `.csv` | Sí (hecho; se adapta a membresías) | 1–2 |
+| M6 | Planes | Catálogo editable; públicos (en la web) y especiales (solo panel) | Sí | 2 |
+| M7 | Membresías | Plan asignado a un socio, con precio acordado, inicio, cancelación e historial | Sí | 2 |
+| M8 | Pagos | Registro manual de pagos que cubren periodos; fecha de próximo pago | Sí | 2 |
+| M9 | Seguimiento del socio | Una pantalla con estado, membresía, pagos, mensajes e historial | Sí | 2 |
+| M10 | Bienvenida por WhatsApp | Mensaje con plantilla, enviado con un clic y registrado | Sí | 2 |
+| M11 | Inicio (tablero) | Al día, por vencer, vencidos, por cobrar, ingresos del mes | Sí | 2 |
+| M12 | Mensajes automáticos | Recordatorio por vencer, vencido y motivación, con proveedor de WhatsApp API | No | 3 |
+| M13 | Pasarela de pagos | Link de pago o QR (Bold, Wompi) o Bre-B, con conciliación automática | No — por definir | 4 |
+| M14 | Asistencia con huellero | Marcación por huella, días sin asistir, alertas de inactividad | No — en espera, no bloquea | 5 |
+| M15 | Reportes y exportación | Ingresos por mes, bajas y motivos, exportar a Excel | Parcial (ingresos del mes) | 3 |
 
-**Reglas de negocio**
+### 4.1 · Principio: la asistencia es opcional
 
-1. **Vencimiento** = fecha de inicio + duración del plan. Al renovar antes de vencer, la nueva membresía empieza el día siguiente al vencimiento; si ya venció, empieza el día del pago.
-2. **Estados:** *Activo* (vence en más de 3 días), *Por vencer* (vence en 0 a 3 días, configurable), *Vencido* (fecha pasada), *Sin plan* (nunca ha tenido membresía).
-3. **Días sin asistir** = hoy menos la fecha de la última asistencia. Se cuenta solo en socios activos o por vencer.
-4. **Alerta de inactividad:** 3 o más días sin asistir; se envía una sola vez por racha de inactividad.
-5. **Plan Pareja:** una membresía vinculada a dos socios; cada uno marca con su huella y el vencimiento es compartido.
-6. **Plan 3 veces por semana:** el sistema avisa a recepción cuando el socio supera 3 ingresos en la semana (no bloquea el acceso en el MVP).
-7. **Convenio Gran Caldas:** se marca el socio como convenio; el precio se toma del catálogo.
-8. **Membresías migradas:** las que entran por el importador con plan y fechas se guardan con origen `importacion` y sin pago asociado; no cuentan como ingreso del mes.
+La asistencia (por huella o por cualquier otra vía) **enriquece** la app, pero ninguna función depende de ella para trabajar.
 
-## 6. Inicio de sesión y roles
-
-El login es la puerta de toda la app: no hay ninguna pantalla interna accesible sin sesión.
-
-**Comportamiento**
-
-- Pantalla de login con el logo Spartacus centrado sobre negro, campos de correo y contraseña y botón amarillo «Ingresar».
-- **Sin registro público.** Las cuentas las crea el administrador desde «Usuarios»; el primer administrador se crea con un script de arranque.
-- Contraseña de mínimo 8 caracteres; se guarda con hash (Supabase Auth). Mensaje de error genérico («Correo o contraseña incorrectos») para no revelar si el correo existe.
-- Límite de intentos por IP y por correo (el de Supabase Auth); tras varios fallos, espera antes de reintentar.
-- **Recuperación:** el administrador restablece la contraseña de un recepcionista desde «Usuarios»; el administrador recupera la suya por correo.
-- Sesión persistente en el dispositivo de recepción, renovada automáticamente; botón «Salir» visible en el menú.
-- Un usuario desactivado no puede ingresar aunque conserve la contraseña.
-
-**Permisos por rol**
-
-| Acción | Administrador | Recepcionista |
-| --- | --- | --- |
-| Ver dashboard y socios | Sí | Sí |
-| Crear y editar socios | Sí | Sí |
-| Desactivar socios | Sí | No |
-| Registrar pagos y asistencia manual | Sí | Sí |
-| Importar socios desde Excel | Sí | No |
-| Editar planes, plantillas y umbrales | Sí | No |
-| Gestionar usuarios | Sí | No |
-| Exportar listados | Sí | No |
-
-Los permisos se aplican tres veces: en el menú (lo que se ve), en las acciones del servidor y en la base de datos con RLS (lo que se puede hacer de verdad).
-
-## 7. Importador de socios desde Excel
-
-La base actual está en planillas; el importador permite cargar los ~160 socios en minutos en lugar de digitarlos uno a uno, y sirve después para cargas masivas puntuales (por ejemplo, un convenio).
-
-**Formatos y límites.** `.xlsx`, `.xls` (Excel 97-2003) y `.csv`. Máximo 5 MB y 2.000 filas por archivo. Se lee la primera hoja (o la que el usuario elija) y la primera fila como encabezados.
-
-**Plantilla descargable** (`plantilla-socios-spartacus.xlsx`) con una hoja de instrucciones y estas columnas:
-
-| Columna | Obligatoria | Formato aceptado |
-| --- | --- | --- |
-| nombre | Sí | Texto |
-| telefono | Sí | 10 dígitos colombianos; acepta `+57`, espacios y guiones |
-| rh | No | A+, A-, B+, B-, AB+, AB-, O+, O-; acepta «O positivo», «0+», «o+» |
-| eps | No | Texto |
-| edad | No | Número entero entre 10 y 100 |
-| peso_kg | No | Número; acepta coma decimal |
-| plan | No | Nombre del plan del catálogo (sin distinguir mayúsculas ni tildes) |
-| fecha_inicio | No | Fecha de Excel o `dd/mm/aaaa` |
-| fecha_vencimiento | No | Igual que fecha_inicio; si falta, se calcula con la duración del plan |
-| id_huella | No | Número o texto del huellero |
-| convenio | No | sí/no |
-| autoriza_datos | No | sí/no — autorización de datos sensibles (Ley 1581) |
-| autoriza_whatsapp | No | sí/no |
-| notas | No | Texto |
-
-**Flujo (4 pasos)**
-
-1. **Subir archivo:** arrastrar o elegir; se valida tipo y tamaño antes de leer.
-2. **Mapear columnas:** el sistema reconoce los encabezados de la plantilla y sinónimos comunes («Nombre completo», «Celular», «Tipo de sangre», «Peso»). El usuario corrige lo que no se reconoció y puede ignorar columnas.
-3. **Vista previa y validación:** tabla con cada fila marcada como *Lista*, *Con advertencias* (dato opcional inválido que se omitirá) o *Con errores* (no se importará, con el motivo). Contadores arriba y filtro por estado.
-4. **Confirmar:** el usuario elige qué hacer con los duplicados y confirma; al terminar ve el resumen (creados, actualizados, omitidos, con error) y puede descargar un Excel con las filas rechazadas y su motivo para corregirlas y reimportar.
+| Función | ¿Necesita asistencia? |
+| --- | --- |
+| Sitio web, planes, socios, membresías, pagos | No |
+| Estado al día / por vencer / vencido | No: se calcula con las fechas de pago |
+| Bienvenida y recordatorios de pago (por vencer, vencido) | No |
+| «Última visita» y días sin asistir | Sí: si no hay datos se muestra «Sin datos de asistencia», nunca un error ni un cero |
+| Mensaje de motivación por inactividad | Sí: queda apagado hasta que exista una fuente de asistencia y el admin lo active |
+| Control del límite de días por semana o del horario del plan | Sí: hasta entonces es solo informativo |
 
 **Reglas**
 
-- **Duplicados por teléfono** (dentro del archivo y contra la base): el usuario elige *omitir* (por defecto) o *actualizar los datos vacíos* del socio existente. Nunca se sobrescribe un dato con un vacío.
-- El teléfono se normaliza a `+57XXXXXXXXXX`; si no tiene 10 dígitos, la fila tiene error.
-- El peso importado crea un registro en `medidas` con la fecha de la importación.
-- Si la fila trae plan y fecha, se crea la membresía con origen `importacion` (regla 8). Plan no encontrado = advertencia: el socio se crea sin membresía.
-- La importación es **todo o nada por lote**: si falla la escritura, no queda una carga a medias.
-- Los mensajes automáticos **no** se disparan por socios importados (no se envía bienvenida a 160 personas el primer día).
-- Cada importación queda en `importaciones` con quién la hizo, archivo, fecha y conteos.
-- El archivo se procesa en el servidor y no se guarda; solo quedan los datos importados y el resumen.
+- El sistema distingue «sin datos» de «no ha venido»: un socio sin registros de asistencia **no** se considera inactivo ni recibe mensajes de motivación.
+- Cuando el huellero se conecte, la información de asistencia empieza a usarse desde ese día; no se infiere asistencia hacia atrás.
+- Mientras tanto, recepción puede anotar a mano la última visita de un socio si quiere hacerle seguimiento (opcional, ver preguntas abiertas).
 
-**HU-07 · Importar socios.** Como administrador quiero subir el Excel con los socios actuales para no digitarlos uno a uno.
+### M1 · Sitio web (landing)
 
-- Puedo descargar la plantilla desde la pantalla de importación.
-- Veo cuántas filas se importarán y por qué se rechaza cada una antes de confirmar.
-- Una fila con teléfono existente no crea un socio duplicado.
-- Al terminar, los socios aparecen en el listado con su estado calculado.
+Una sola página pública en la raíz del dominio, rápida en celular e indexable por buscadores.
 
-## 8. Requerimientos funcionales
+**Secciones, en orden**
 
-Prioridad: **P0** = indispensable para lanzar, **P1** = deseable en el MVP.
+1. **Portada:** logo, eslogan, botón principal «Quiero inscribirme» (WhatsApp) y botón secundario «Ver planes».
+2. **Sobre el gimnasio:** texto corto editable y tres razones para entrenar ahí.
+3. **Planes:** tarjetas con nombre, precio en COP, periodicidad, **frecuencia** («Todos los días», «3 días por semana», «Lun–Vie · 5:00–8:00 a. m.»), descripción y beneficios; un plan puede marcarse como destacado. Cada tarjeta tiene «Me interesa» que abre WhatsApp con el mensaje «Hola, quiero información del {plan}».
+4. **Horario y ubicación:** horario, dirección y enlace a Google Maps.
+5. **Contacto:** botón grande a WhatsApp y enlaces a redes (Instagram, Facebook) si existen.
+6. **Pie:** nombre, enlace discreto «Acceso personal» al login del panel y enlace a la política de datos cuando exista.
 
-| ID | Requerimiento | Prioridad | Fase |
-| --- | --- | --- | --- |
-| RF-01 | Inicio de sesión con roles administrador y recepcionista | P0 | 1 |
-| RF-02 | Crear, editar, buscar y desactivar socios | P0 | 1 |
-| RF-13 | Importar socios desde Excel (`.xlsx`, `.xls`) y CSV con plantilla y vista previa | P0 | 1 |
-| RF-14 | Gestión de usuarios internos (crear, desactivar, restablecer contraseña) | P0 | 1 |
-| RF-03 | Catálogo de planes editable | P0 | 2 |
-| RF-04 | Asignar plan y registrar pago | P0 | 2 |
-| RF-05 | Calcular vencimiento y estado del socio | P0 | 2 |
-| RF-10 | Dashboard de vencimientos e inactivos | P0 | 2 |
-| RF-06 | Registrar asistencia por huellero | P0 | 3 |
-| RF-07 | Registrar asistencia manual (respaldo) | P0 | 3 |
-| RF-08 | Calcular días sin asistir | P0 | 3 |
-| RF-09 | Mensajes automáticos por WhatsApp (4 tipos) | P0 | 4 |
-| RF-11 | Historial de mensajes y de pagos por socio | P1 | 4 |
-| RF-12 | Exportar listado a Excel/CSV | P1 | 4 |
+**Reglas**
 
-### Historias de usuario y criterios de aceptación
+- Solo se muestran planes **activos y públicos**, en el orden que define el admin.
+- Todo el contacto va a WhatsApp con `https://wa.me/57XXXXXXXXXX?text=...`; no hay formularios ni se recogen datos en el sitio.
+- Si el admin no ha configurado el número de WhatsApp, los botones de contacto no se muestran.
+- Un botón flotante de WhatsApp acompaña el scroll en celular.
+- Metadatos para compartir (título, descripción, imagen con el logo) y datos estructurados de negocio local cuando haya dirección.
 
-**HU-00 · Ingresar.** Como recepcionista quiero ingresar con mi correo y contraseña para usar la app desde el computador de recepción.
+**HU-10 · Ver planes y escribir.** Como visitante quiero ver los planes con su precio y escribir por WhatsApp sobre el que me interesa.
 
-- Sin sesión, cualquier ruta interna lleva al login.
-- Con credenciales incorrectas veo un mensaje genérico y sigo en el login.
-- Un recepcionista no ve en el menú ni puede abrir por URL las pantallas de configuración, usuarios o importación.
+- Veo solo planes públicos y activos, con precio en pesos.
+- «Me interesa» abre WhatsApp con el nombre del plan ya escrito.
+- La página carga bien en un celular de gama media con datos móviles.
 
-**HU-01 · Registrar socio.** Como recepcionista quiero registrar un socio con nombre, teléfono, RH, EPS, edad y peso para tener su ficha completa.
+### M2 · Contenido del sitio
 
-- Nombre y teléfono son obligatorios; el teléfono se valida con formato colombiano (10 dígitos).
-- RH se elige de una lista (A+, A-, B+, B-, AB+, AB-, O+, O-).
-- No permite crear dos socios con el mismo teléfono.
-- El peso se guarda con fecha para ver su historial.
-- Se registra si el socio autorizó el tratamiento de datos sensibles y el envío por WhatsApp.
+El administrador edita desde «Sitio web» en el panel: número de WhatsApp, eslogan, texto «sobre nosotros», horario, dirección, enlace de Google Maps, Instagram y Facebook. Los cambios se ven en el sitio de inmediato. Solo el administrador entra a esta pantalla.
 
-**HU-02 · Asignar plan y registrar pago.** Como recepcionista quiero asignar un plan y registrar el pago para que el sistema calcule el vencimiento.
+### M3 · Acceso y usuarios (hecho en fase 1)
 
-- Al elegir plan, el precio y la duración se cargan automáticamente.
-- Se puede registrar el método de pago (efectivo, transferencia).
-- Tras guardar, el socio aparece como activo con su nueva fecha de vencimiento.
+- Login con correo y contraseña; sin registro público; el administrador crea las cuentas.
+- Roles: *Administrador* y *Recepción*. Un usuario desactivado no puede ingresar.
+- Permisos aplicados en el menú, en el servidor y en la base de datos (RLS).
 
-**HU-03 · Ver vencimientos.** Como administrador quiero ver quién vence en los próximos 3 días y quién ya venció para cobrar a tiempo.
+| Acción | Administrador | Recepción |
+| --- | --- | --- |
+| Ver inicio, socios y seguimiento | Sí | Sí |
+| Crear y editar socios | Sí | Sí |
+| Asignar y cancelar membresías | Sí | Sí |
+| Registrar pagos y enviar bienvenidas | Sí | Sí |
+| Anular un pago mal registrado | Sí | No |
+| Desactivar socios | Sí | No |
+| Crear y editar planes | Sí | No |
+| Editar el sitio web y las plantillas | Sí | No |
+| Importar socios y gestionar usuarios | Sí | No |
 
-- El dashboard lista socios por vencer y vencidos, ordenados por fecha.
-- Cada fila muestra nombre, plan, teléfono, fecha de vencimiento y días de atraso.
-- Se puede filtrar por plan y por estado.
+### M4 · Socios (hecho en fase 1)
 
-**HU-04 · Detectar inactivos.** Como administrador quiero ver los socios con 3 o más días sin asistir para motivarlos a volver.
+Ficha con nombre, celular (obligatorios), RH, EPS, edad, peso con historial, ID de huella (para la fase 5), convenio, notas y autorizaciones (datos sensibles y WhatsApp). El celular es único. Un socio se desactiva, no se borra.
 
-- La lista muestra los días sin asistir de cada socio activo.
-- El umbral de 3 días es configurable.
-- Un socio que vuelve a marcar sale de la lista el mismo día.
+### M5 · Importador Excel (hecho en fase 1, se adapta)
 
-**HU-05 · Marcar asistencia.** Como socio quiero marcar con mi huella al entrar para que mi asistencia quede registrada.
+Sin cambios de flujo (subir, asignar columnas, revisar, confirmar). Con el nuevo modelo, una fila con plan y fecha de vencimiento crea una **membresía activa** con un **pago de migración** (monto 0) que cubre hasta esa fecha, para que la fecha de próximo pago quede correcta sin inflar los ingresos.
 
-- Si la membresía está vencida, el sistema muestra aviso a recepción pero registra el ingreso.
-- Si el huellero falla, recepción puede registrar la asistencia manual con su motivo.
-- No se duplican ingresos del mismo socio en menos de 5 minutos.
+### M6 · Planes
 
-**HU-06 · Enviar mensajes automáticos.** Como administrador quiero que el sistema envíe mensajes solos para no escribirlos uno a uno.
+El plan es el **catálogo**: lo que el gimnasio ofrece. El administrador lo crea y edita; nadie lo borra (se desactiva para conservar el historial).
 
-- Cada tipo de mensaje se envía máximo una vez por evento (ver sección 11).
-- Si el envío falla, se reintenta y queda marcado con su error.
-- El administrador puede editar el texto de cada plantilla y activarla o desactivarla.
+| Campo | Regla |
+| --- | --- |
+| Nombre | Único |
+| Precio | COP, entero; es el precio sugerido al asignarlo |
+| Duración | En meses (1 por defecto); define cuánto cubre cada pago |
+| Cupo de personas | 1 o 2 (Plan Pareja) |
+| Frecuencia | **Todos los días** (sin límite), **X días por semana** (1 a 6) o **horario especial** (ver abajo) |
+| Descripción y beneficios | Se muestran en la web; los beneficios, uno por línea |
+| Visible en la web | Sí = **público**; No = **especial** (solo se asigna en el panel) |
+| Destacado | Resalta la tarjeta en la web; máximo uno recomendado |
+| Activo | Un plan inactivo no se asigna ni se muestra; las membresías existentes siguen |
+| Orden | Orden en la web y en los selectores |
 
-**HU-07 · Importar socios.** Ver sección 7.
+**Frecuencia del plan**
 
-## 9. Modelo de datos
+| Tipo | Ejemplo | Qué se configura |
+| --- | --- | --- |
+| Todos los días | Plan Full | Nada más: entra cualquier día dentro del horario del gimnasio |
+| X días por semana | Plan 3 veces por semana | Número de días (1 a 6); el socio elige qué días |
+| Horario especial | Plan madrugadores, plan mediodía, plan fin de semana | Una o varias franjas: días de la semana + hora de inicio y fin (ej. Lun–Vie 5:00–8:00 a. m.; Sáb 8:00–12:00) |
 
-Son 12 tablas principales; el estado y los días sin asistir se calculan, no se guardan, para evitar datos desactualizados. Todas tienen RLS.
+- Un horario especial puede combinarse con un límite de días (ej. «3 días por semana, solo de 5:00 a 8:00 a. m.»).
+- El sistema arma el texto de la frecuencia automáticamente para la web y el panel.
+- Mientras no haya asistencia registrada, la frecuencia es **informativa**: se muestra al asignar el plan y en el seguimiento del socio, pero no bloquea ni genera alertas. Con el huellero (M14) se podrá avisar a recepción cuando alguien entre fuera de su horario o pase su límite semanal; avisar, no bloquear, salvo que el dueño decida lo contrario.
+
+**Planes especiales:** convenios, precios para un grupo, cortesías o promociones puntuales. Se crean como cualquier plan con «Visible en la web» apagado.
+
+**HU-11 · Administrar planes.** Como administrador quiero crear y editar planes, y decidir cuáles se ven en la web.
+
+- Al guardar, la web refleja el cambio de inmediato.
+- Un plan especial aparece al asignar membresías pero nunca en la web.
+- Puedo definir si el plan es para todos los días, X días por semana o un horario especial, y la web lo muestra con un texto claro.
+- Cambiar el precio de un plan no cambia el precio de las membresías ya asignadas.
+
+### M7 · Membresías
+
+La membresía es **un plan asignado a un socio**. Guarda su propio precio acordado (que puede diferir del catálogo), la fecha de inicio y, si termina, la fecha y el motivo de cancelación.
+
+**Reglas**
+
+1. **Una membresía activa por socio.** Un socio puede tener muchas membresías en su historial, pero solo una activa. Para cambiar de plan se cancela la actual y se asigna una nueva.
+2. **Cancelar** pide fecha (por defecto hoy) y motivo (dejó de asistir, cambio de plan, viaje, salud, precio, otro). La fecha de cancelación queda como dato para revisar qué fechas de pago mensuales dejaron de correr. Una membresía cancelada no se reactiva: se asigna una nueva.
+3. **Plan Pareja:** la membresía tiene un titular y un acompañante; ambos comparten la fecha de pago. Ninguno de los dos puede tener otra membresía activa.
+4. **Inicio:** la fecha de inicio define el día de pago mensual (por ejemplo, inicio el 10: paga cada 10).
+5. Al asignar se puede registrar el primer pago en el mismo paso.
+
+**HU-12 · Asignar membresía.** Como recepción quiero asignar un plan a un socio con el precio acordado y, si paga en el momento, registrar el pago.
+
+- El selector muestra planes públicos y especiales activos, con su precio sugerido.
+- El precio se puede ajustar antes de guardar.
+- Si el socio ya tiene una membresía activa, el sistema pide cancelarla primero.
+
+**HU-13 · Cancelar membresía.** Como recepción quiero cancelar la membresía de un socio que dejó de venir, con fecha y motivo.
+
+- La membresía pasa al historial con su fecha y motivo.
+- El socio queda «Sin membresía» y puede recibir una nueva cuando vuelva.
+
+### M8 · Pagos
+
+Un pago pertenece a una membresía y **cubre un periodo**. En el MVP se registra a mano.
+
+**Reglas**
+
+1. **Periodo cubierto:** cada pago cubre la duración del plan en meses calendario. El primer pago cubre desde la fecha de inicio. Los siguientes empiezan el día después del último periodo pagado. Si el socio está vencido, el nuevo periodo empieza el día del pago.
+   - Ejemplo: inicio 10/10 → el pago cubre 10/10 a 09/11; el siguiente cubre 10/11 a 09/12.
+2. **Fecha de próximo pago** = día siguiente al último periodo pagado.
+3. **Métodos:** efectivo, transferencia, Bre-B, datáfono u otro, con referencia opcional (número de comprobante). `migración` lo usa solo el importador.
+4. El monto se precarga con el precio acordado de la membresía y se puede ajustar.
+5. Un pago mal registrado lo **anula el administrador** (queda la traza); recepción no puede borrar pagos.
+6. Los pagos de migración no cuentan como ingreso.
+
+**Estado del socio** (calculado, no guardado)
+
+| Estado | Condición |
+| --- | --- |
+| Al día | Membresía activa pagada y faltan más de 3 días para el próximo pago |
+| Por vencer | Faltan 0 a 3 días para el próximo pago (umbral configurable) |
+| Vencido | El próximo pago ya pasó; se muestran los días de mora |
+| Pendiente de pago | Membresía activa sin ningún pago |
+| Sin membresía | No tiene membresía activa (nunca tuvo o la canceló) |
+
+**HU-14 · Registrar pago.** Como recepción quiero registrar el pago de un socio y ver hasta cuándo queda cubierto.
+
+- Antes de guardar veo el periodo que cubrirá el pago.
+- Tras guardar, el estado y la fecha de próximo pago se actualizan.
+
+### M9 · Seguimiento del socio
+
+Una sola pantalla por socio para entender su situación en segundos:
+
+- **Encabezado:** nombre, celular, estado, días de mora o días para el próximo pago; botones WhatsApp y Bienvenida.
+- **Membresía actual:** plan, frecuencia, precio acordado, inicio, pagado hasta, próximo pago; acciones *Registrar pago* y *Cancelar*. Si no tiene: *Asignar membresía*.
+- **Pagos:** lista con fecha, periodo, monto, método y quién lo registró.
+- **Historial de membresías:** planes anteriores con inicio, cancelación y motivo.
+- **Mensajes:** bienvenidas enviadas con fecha y quién las envió.
+- **Asistencia:** última visita y días sin venir cuando haya datos; si no, «Sin datos de asistencia».
+- **Ficha:** datos personales editables, peso e historial, autorizaciones.
+
+**HU-15 · Ver seguimiento.** Como administrador quiero abrir un socio y ver su membresía, pagos y mensajes en una sola pantalla.
+
+### M10 · Bienvenida por WhatsApp
+
+- Plantilla editable por el administrador. Variables: `{nombre}`, `{plan}`, `{proximo_pago}`.
+- Texto inicial: «¡Hola {nombre}! Bienvenido(a) a Spartacus Gym 💪 Tu plan {plan} ya está activo. Tu próxima fecha de pago es el {proximo_pago}. ¡Nos vemos entrenando, guerrero(a)!»
+- El botón «Enviar bienvenida» abre WhatsApp (web o app) con el mensaje listo hacia el celular del socio y registra el envío en el historial.
+- Tras asignar la primera membresía, el panel sugiere enviar la bienvenida.
+- Si el socio no autorizó WhatsApp, el botón avisa antes de abrir.
+- No se envía automáticamente en el MVP; la automatización llega con M12.
+
+### M11 · Inicio (tablero)
+
+Conteos de socios al día, por vencer, vencidos y pendientes de pago; lista «Por cobrar» ordenada por fecha de próximo pago; ingresos del mes (pagos sin migración) y altas y bajas del mes.
+
+### M12–M15 · Fases posteriores
+
+- **M12 Mensajes automáticos:** recordatorios por vencer (3 días y 1 día antes) y vencido (día 0 y día 3), que **solo dependen de las fechas de pago** y pueden salir sin huellero; y motivación por inactividad, que **solo se activa cuando exista asistencia registrada** (sección 4.1); máximo 1 mensaje diario por socio; requiere proveedor de WhatsApp Business API con plantillas aprobadas por Meta y costo por conversación.
+- **M13 Pasarela de pagos (por definir):** opciones a evaluar: Bold (link de pago y QR), Wompi (link de pago, QR y botón), cobros por Bre-B. Criterios: comisión por transacción, si permite cobros recurrentes o links por socio, webhook de confirmación para registrar el pago solo, tiempo de dispersión y facilidad de vinculación del gimnasio. El modelo de pagos ya deja campos para método y referencia, así que la integración se suma sin rehacer datos.
+- **M14 Asistencia con huellero (en espera):** se conserva el diseño de v1.1 (opciones A/B/C de integración, antirrebote de 5 minutos, ID de huella sin plantillas biométricas, pendientes por vincular). Cuando se conecte, habilita última visita, días sin asistir, mensaje de motivación y avisos por frecuencia del plan. Su ausencia no bloquea ninguna otra fase.
+- **M15 Reportes:** ingresos por mes y por plan, bajas por motivo, exportación a Excel.
+
+## 5. Alcance del MVP (fase 2)
+
+**Lo que se ve funcionando al cerrar la fase 2**
+
+- El sitio público con planes, sobre el gimnasio, horario, ubicación y contacto por WhatsApp.
+- El administrador crea y edita planes (públicos y especiales) y el contenido del sitio.
+- Recepción crea socios, les asigna membresía, registra pagos y cancela membresías.
+- Cada socio tiene su pantalla de seguimiento.
+- Se envía la bienvenida por WhatsApp con un clic y queda registrada.
+- El inicio muestra al día, por vencer, vencidos, por cobrar e ingresos del mes.
+
+**Fuera del MVP:** mensajes automáticos, pasarela de pagos, huellero, portal del socio, varias sedes, facturación electrónica.
+
+## 6. Modelo de datos
+
+El estado del socio y las fechas de pago se calculan, no se guardan. Todas las tablas tienen RLS.
 
 | Tabla | Campos clave | Notas |
 | --- | --- | --- |
-| perfiles | id (= auth.users.id), nombre, rol, activo | Rol `admin` o `recepcion`. Credenciales en Supabase Auth. Reemplaza a `usuarios` de v1.0. |
-| socios | id, nombre, telefono, rh, eps, edad, convenio, id\_huella, activo, autoriza\_datos, autoriza\_datos\_fecha, autoriza\_whatsapp, notas, origen, creado\_por, fecha\_registro | Teléfono único en formato `+57`. `origen` = manual o importacion. |
-| medidas | id, socio\_id, peso\_kg, fecha | Historial de peso; el dato actual es el último registro. |
-| planes | id, nombre, precio, duracion\_dias, cupo\_personas, max\_ingresos\_semana, activo | Los 5 planes se cargan como datos iniciales. |
-| membresias | id, plan\_id, fecha\_inicio, fecha\_vencimiento, estado\_pago, origen | Una membresía puede tener 1 o 2 socios (plan pareja). |
-| membresia\_socios | membresia\_id, socio\_id | Tabla de enlace para el plan pareja. |
-| pagos | id, membresia\_id, monto, metodo, fecha, registrado\_por | Base para reportes de ingresos. |
-| asistencias | id, socio\_id, fecha\_hora, origen (huella/manual), motivo, dispositivo\_id | Índice por socio y fecha. |
-| plantillas\_mensaje | id, tipo, texto, activa | Variables: {nombre}, {fecha\_vencimiento}, {plan}, {dias}. |
-| mensajes\_enviados | id, socio\_id, tipo, estado, fecha\_envio, error | Evita duplicados y permite auditoría. |
-| importaciones | id, archivo, filas\_total, creados, actualizados, omitidos, con\_error, realizado\_por, fecha | Bitácora del importador. |
-| configuracion | clave, valor | Umbrales: días para «por vencer», días de inactividad. |
+| perfiles | id (= auth.users), nombre, rol, activo | Usuarios internos |
+| socios | id, nombre, telefono, rh, eps, edad, convenio, id\_huella, activo, autoriza\_datos(\_fecha), autoriza\_whatsapp, notas, origen | Teléfono único `+57…` |
+| medidas | socio\_id, peso\_kg, fecha | Historial de peso |
+| planes | id, nombre, precio, duracion\_meses, cupo\_personas, frecuencia (todos\_los\_dias / dias\_por\_semana / horario), dias\_por\_semana, descripcion, beneficios[], publico, destacado, activo, orden | Catálogo; `publico = false` es plan especial |
+| plan\_horarios | plan\_id, dias (lun…dom), hora\_inicio, hora\_fin | Franjas de los planes con horario especial |
+| asistencias | socio\_id, fecha\_hora, origen (huella / manual) | Vacía hasta que haya fuente de asistencia; ninguna pantalla falla si está vacía |
+| membresias | id, socio\_id, socio\_pareja\_id, plan\_id, precio, fecha\_inicio, estado (activa/cancelada), fecha\_cancelacion, motivo\_cancelacion, notas, origen | Una activa por socio (índice único parcial) |
+| pagos | id, membresia\_id, monto, metodo, referencia, fecha\_pago, periodo\_desde, periodo\_hasta, anulado, registrado\_por | Base de ingresos y fechas de pago |
+| mensajes | id, socio\_id, tipo, canal, texto, enviado\_por, creado\_en | Bienvenidas y, después, automáticos |
+| plantillas\_mensaje | tipo, texto, activa | `bienvenida` en el MVP |
+| sitio | whatsapp, eslogan, sobre\_nosotros, horario, direccion, mapa\_url, instagram, facebook | Una fila; lectura pública |
+| importaciones | archivo, conteos, realizado\_por | Bitácora del importador |
+| configuracion | clave, valor | Umbral «por vencer» y otros |
 
-**Campos calculados:** `dias_sin_asistir` = hoy − max(asistencias.fecha\_hora); `estado` = según fecha\_vencimiento de la membresía vigente (ver sección 5). Se exponen en una vista `socios_estado`.
+**Vista `socios_estado`:** socio + membresía activa (plan, precio, inicio) + `pagado_hasta` (último periodo no anulado) + `proximo_pago` + `estado` + `dias_para_pago` + `ultima_asistencia` (vacía si no hay datos).
 
-## 10. Integración con huellero
+**Funciones en la base:** `asignar_membresia` (valida una activa por socio, crea membresía y primer pago opcional), `registrar_pago` (calcula el periodo según la regla 1 de pagos), `importar_socios` (ajustada al modelo).
 
-La decisión técnica que más afecta el MVP es la marca y modelo del huellero, porque define cómo llegan las asistencias a la app. Hay tres caminos:
+## 7. Arquitectura y rutas
 
-| Opción | Cómo funciona | Ventaja | Riesgo |
-| --- | --- | --- | --- |
-| A. Huellero con API o SDK (p. ej. ZKTeco con ADMS/push) | El equipo envía cada marcación por internet a nuestro servidor | Tiempo real, sin PC intermedio | Depende del modelo y firmware |
-| B. Software del fabricante + puente local | Un programa en el PC de recepción lee la base del huellero y la sube a la nube cada 1 a 5 minutos | Funciona con casi cualquier marca | Si el PC se apaga, se retrasa la sincronización |
-| C. Importación manual de archivo | Recepción sube el Excel/CSV exportado del huellero (reutiliza el motor del importador) | Cero integración, sirve de respaldo | Datos con retraso, trabajo manual |
+Next.js 16 · Tailwind 4 · Supabase (Postgres, Auth, RLS) · Vercel. Sin cambios de stack.
 
-**Recomendación:** definir la opción A si el equipo la soporta; si no, B. Mantener C como respaldo en ambos casos.
-
-**Reglas de integración**
-
-- El huellero guarda el `id_huella` de cada socio; la app lo vincula al socio al registrarlo o importarlo.
-- Cada marcación crea una fila en `asistencias` con origen `huella`; las repetidas en menos de 5 minutos se ignoran.
-- Las huellas se enrolan en el equipo; la app **no almacena** imágenes ni plantillas biométricas, solo el identificador.
-- Si llega una marcación de un `id_huella` desconocido, queda en una lista de pendientes por vincular.
-
-## 11. Mensajería automática
-
-Hay 4 mensajes automáticos por WhatsApp, evaluados por una tarea programada que corre todos los días a las 8:00 a. m. (hora Colombia) y, para la bienvenida, al crear la membresía de un socio nuevo registrado a mano.
-
-| Mensaje | Se dispara cuando | Frecuencia máxima |
+| Ruta | Superficie | Acceso |
 | --- | --- | --- |
-| Bienvenida | Se crea la membresía de un socio nuevo (no aplica a importados) | 1 vez por socio |
-| Motivación | Socio activo con 3 o más días sin asistir | 1 vez por racha de inactividad |
-| Por vencer | Faltan 3 días para el vencimiento (y 1 día antes, opcional) | Máximo 2 por membresía |
-| Vencido | Vence hoy y recordatorio a los 3 días de vencido | Máximo 2 por membresía |
+| `/` | Sitio web | Público |
+| `/ingresar` | Login | Público |
+| `/panel` | Inicio | Personal |
+| `/panel/socios`, `/panel/socios/[id]` | Socios y seguimiento | Personal |
+| `/panel/socios/importar` | Importador | Administrador |
+| `/panel/planes` | Planes | Administrador |
+| `/panel/sitio` | Sitio web y plantilla de bienvenida | Administrador |
+| `/panel/usuarios` | Usuarios | Administrador |
 
-**Plantillas iniciales** (editables por el administrador):
+El sitio lee planes públicos y contenido con la clave pública (RLS permite solo eso a visitantes anónimos). El panel nunca es indexable; el sitio sí.
 
-- **Bienvenida:** «¡Hola {nombre}! Bienvenido(a) a Spartacus Gym. Tu plan {plan} está activo hasta el {fecha\_vencimiento}. ¡Nos vemos entrenando, guerrero(a)!»
-- **Motivación:** «Hola {nombre}, hace {dias} días no te vemos en Spartacus. ¡Te esperamos, retomar es más fácil de lo que crees!»
-- **Por vencer:** «Hola {nombre}, tu plan {plan} vence el {fecha\_vencimiento}. Renueva en Spartacus Gym para no perder tu ritmo.»
-- **Vencido:** «Hola {nombre}, tu plan venció el {fecha\_vencimiento}. Acércate a recepción de Spartacus Gym y renuévalo para seguir entrenando.»
+## 8. Privacidad y requisitos no funcionales
 
-**Reglas de envío**
+La app guarda datos de salud (RH, EPS, peso) y, desde la fase 5, el identificador de huella; son **datos sensibles** según la Ley 1581 de 2012. Esto no es asesoría legal; conviene validarlo con un abogado.
 
-- No se envía a socios sin teléfono válido, a socios inactivos ni a quienes no autorizaron WhatsApp.
-- Un socio no recibe más de 1 mensaje por día; el de vencimiento tiene prioridad sobre el de motivación.
-- Cada envío queda en `mensajes_enviados` con su estado (enviado, fallido, reintentando).
-
-**Canal.** WhatsApp Business API mediante un proveedor (p. ej. Twilio, 360dialog, WATI). Los mensajes iniciados por el negocio requieren plantillas aprobadas por Meta, con costo por conversación; se debe revisar la tarifa vigente antes de decidir. Como alternativa de menor costo para el MVP, se genera un enlace `wa.me` por socio para que recepción envíe con un clic, sin automatización total.
-
-## 12. Arquitectura y stack técnico
-
-Arquitectura simple y administrada, para que un solo desarrollador la mantenga sin servidores propios. Se usa el mismo stack de los otros proyectos del desarrollador para reutilizar patrones.
-
-| Capa | Decisión |
-| --- | --- |
-| Frontend | Next.js 16 (App Router, Server Components y Server Actions), Tailwind 4 y shadcn/ui, responsive |
-| Backend | Server Actions de Next.js; rutas API solo para el huellero y el cron |
-| Base de datos | PostgreSQL en Supabase, con RLS en todas las tablas y migraciones versionadas |
-| Autenticación | Supabase Auth (correo y contraseña) + tabla `perfiles` con el rol |
-| Lectura de Excel | SheetJS (`xlsx`) en el servidor para `.xlsx`, `.xls` y `.csv`; genera también la plantilla y el Excel de errores |
-| Validación | Zod, compartida entre formularios e importador |
-| Tareas programadas | Vercel Cron (o `pg_cron`) para la evaluación diaria de mensajes |
-| Mensajería | Proveedor oficial de WhatsApp Business API; enlaces `wa.me` como respaldo |
-| Pruebas | Vitest para reglas de negocio y normalización del importador |
-| Hosting | Vercel + Supabase, región más cercana a Colombia |
-
-**Estructura del código:** por funcionalidad (`src/features/<módulo>/{domain,server,components}`), con la lógica de negocio pura en `domain` y probada con Vitest.
-
-## 13. Requisitos no funcionales y privacidad
-
-La app guarda datos de salud (RH, EPS, peso) y apoya un sistema biométrico, por lo que el cumplimiento de la ley colombiana de protección de datos es un requisito del MVP, no un extra. Esto no es asesoría legal; conviene validarlo con un abogado.
-
-**Privacidad (Ley 1581 de 2012 y decretos reglamentarios)**
-
-- Los datos de salud y biométricos son **datos sensibles**: requieren autorización expresa e informada del socio, y el gimnasio no puede condicionar el servicio a entregarlos si no son necesarios.
-- Registrar en la app si el socio autorizó y cuándo (campos `autoriza_datos` y `autoriza_datos_fecha`), con el formato firmado en recepción.
-- Contar con una política de tratamiento de datos publicada y un canal para consultas y reclamos.
-- Guardar solo el identificador de huella en la app (ver sección 10); el equipo del huellero custodia la plantilla biométrica.
-- Incluir en la autorización el envío de mensajes por WhatsApp y permitir al socio pedir que no se le escriba.
-- Los archivos importados no se almacenan (sección 7).
-- Verificar si el gimnasio debe inscribir su base de datos en el Registro Nacional de Bases de Datos de la SIC.
-
-**Requisitos no funcionales**
+- Autorización expresa del socio registrada con fecha; el servicio no se condiciona a entregar datos de salud.
+- Política de tratamiento de datos publicada (enlazada desde el pie del sitio) y canal de consultas.
+- El sitio no recoge datos personales: el contacto ocurre en WhatsApp.
+- Autorización de WhatsApp separada; quien no autoriza no recibe mensajes automáticos.
+- Revisar la obligación de inscribir la base de datos en el RNBD de la SIC.
 
 | Área | Requisito |
 | --- | --- |
-| Seguridad | HTTPS, contraseñas con hash (Supabase Auth), RLS, roles con permisos mínimos, bitácora de quién cambió qué |
-| Disponibilidad | 99 % mensual en horario del gimnasio; el ingreso manual sirve de respaldo |
-| Rendimiento | Listados y dashboard en menos de 2 segundos con 500 socios; importar 500 filas en menos de 15 segundos |
-| Respaldo | Copia diaria automática de la base de datos, con restauración probada |
-| Usabilidad | Uso desde celular; registrar un socio y su pago en menos de 2 minutos |
-| Zona horaria | Todo en hora de Colombia (UTC-5) |
-| Escalabilidad | Cómodo hasta ~500 socios; sin cambios de arquitectura |
-| Marca | Toda pantalla respeta los tokens de la sección 2 |
+| Rendimiento del sitio | Carga útil en menos de 2,5 s en 4G; imágenes optimizadas |
+| Rendimiento del panel | Listados en menos de 2 s con 500 socios |
+| Seguridad | HTTPS, Supabase Auth, RLS en todas las tablas, roles mínimos |
+| Respaldo | Copia diaria de la base, restauración probada |
+| Zona horaria | Hora de Colombia (UTC-5) en todas las fechas |
+| Usabilidad | Crear socio + membresía + pago en menos de 2 minutos desde el celular |
 
-## 14. Roadmap, riesgos y preguntas abiertas
+## 9. Roadmap
 
-El MVP se construye por fases; cada fase termina en algo usable en recepción. El detalle de ejecución está en [roadmap.md](roadmap.md).
+| Fase | Contenido | Estado | Listo cuando |
+| --- | --- | --- | --- |
+| 0. Marca y esqueleto | Proyecto, tokens Spartacus, layout | Hecha | — |
+| 1. Acceso, socios e importador | M3, M4, M5 | Hecha (falta la planilla real) | Los ~160 socios cargados |
+| 2. MVP: sitio, planes, membresías y pagos | M1, M2, M6, M7, M8, M9, M10, M11 | En curso | Un socio nuevo llega por la web, se registra, paga y recibe su bienvenida |
+| 3. Mensajes automáticos y reportes | M12, M15 | Pendiente | Los recordatorios salen solos una semana sin duplicados |
+| 4. Pasarela de pagos | M13 | Por definir | Un pago con link o QR queda registrado sin intervención |
+| 5. Asistencia con huellero | M14 | En espera (no bloquea las demás fases) | ≥ 90 % de ingresos de una semana llegan del huellero |
+| 6. Piloto | Uso real y ajustes | Pendiente | Dos semanas sin planilla paralela |
 
-| Fase | Contenido | Listo cuando |
-| --- | --- | --- |
-| 0. Definición y marca | Confirmar huellero, proveedor de WhatsApp y reglas de planes; proyecto creado con tokens Spartacus | El dueño aprueba el look amarillo/negro en el celular |
-| 1. Acceso y socios | Login con roles, usuarios internos, CRUD de socios e importador Excel | Los ~160 socios están cargados desde Excel y un recepcionista no puede importar |
-| 2. Planes, pagos y vencimientos | Catálogo de planes, membresías, pagos, estados y dashboard | Recepción cobra y renueva desde la app y el dashboard muestra vencimientos reales |
-| 3. Asistencia | Integración con huellero, asistencia manual y días sin asistir | ≥ 90 % de los ingresos de una semana llegan del huellero |
-| 4. Mensajería | Plantillas, tarea diaria, envío por WhatsApp, historial y exportación | Los 4 mensajes salen solos durante una semana sin duplicados |
-| 5. Piloto | Uso real en recepción, ajustes y capacitación | Dos semanas sin cuaderno ni planilla paralela |
-
-**Riesgos principales**
+## 10. Riesgos y preguntas abiertas
 
 | Riesgo | Impacto | Mitigación |
 | --- | --- | --- |
-| El huellero no tiene API ni exportación usable | Alto | Confirmar modelo en la fase 0; plan B con puente local o importación de archivo |
-| Aprobación de plantillas de WhatsApp tarda o se rechaza | Medio | Iniciar el trámite en la fase 0; mientras tanto usar enlaces `wa.me` |
-| Planillas actuales desordenadas (encabezados distintos, teléfonos mal escritos) | Medio | Mapeo de columnas con sinónimos, normalización y Excel de errores para corregir y reimportar |
-| Incumplimiento de la ley de datos | Alto | Formato de autorización y política de datos antes del piloto |
-| Mensajes percibidos como spam | Medio | Límite de 1 mensaje al día por socio, sin bienvenida a importados y opción de no recibir |
+| El sitio sale sin contenido real (número, horario, dirección, fotos) | Medio | Todo es editable desde el panel; los botones de WhatsApp no aparecen sin número |
+| Pagos registrados con periodos equivocados | Alto | El periodo lo calcula la base y se muestra antes de guardar; el admin puede anular |
+| Doble membresía activa por error | Medio | Índice único en la base y validación de pareja |
+| Elección de pasarela sin comparar costos | Medio | Fase propia con criterios definidos (M13) |
+| El huellero tarda en configurarse | Bajo | Ninguna función depende de la asistencia (sección 4.1) |
+| Datos de salud sin autorización | Alto | Autorización registrada y política publicada antes del piloto |
 
 **Preguntas abiertas**
 
-- ¿Qué marca y modelo es el huellero y ya tiene software instalado?
-- ¿Los planes de 30 días corren desde el pago o desde la primera asistencia?
-- ¿El plan Pareja y el convenio Gran Caldas duran 30 días y tienen ingreso ilimitado?
-- ¿El entrenamiento personalizado requiere control de sesiones con un entrenador?
-- ¿Se permite ingresar con membresía vencida, o se debe bloquear?
-- ¿Hay una línea de WhatsApp Business ya creada para el gimnasio?
-- ¿Cuánto puede pagar al mes por hosting y mensajería?
-- ¿Cómo es hoy la planilla de socios (columnas, una hoja o varias)? Con una muestra se ajustan los sinónimos del importador.
+- Número de WhatsApp del gimnasio, horario, dirección y redes para el sitio.
+- ¿Hay fotos del gimnasio para el sitio? En el MVP el diseño funciona solo con el logo.
+- ¿Se publica el precio de todos los planes públicos o alguno va «a consultar»?
+- ¿Al cancelar se hace algún reembolso o ajuste del periodo ya pagado? (El MVP no reembolsa: solo registra la fecha.)
+- ¿El Plan Pareja paga un solo monto o cada persona por separado? (El MVP: un solo monto.)
+- Pasarela: ¿preferencia entre Bold y Wompi, o cobro directo por Bre-B con la llave del gimnasio?
+- Marca y modelo del huellero (para la fase 5).
+- Mientras llega el huellero, ¿quieren que recepción pueda anotar a mano la visita de un socio, o se espera al huellero?
+- Para los planes con horario especial: ¿cuáles existen hoy (madrugada, mediodía, fines de semana) y con qué franjas?
+- Cuando haya huellero, si alguien entra fuera de su horario o pasa su límite de días: ¿solo se avisa a recepción o se le niega la entrada?
