@@ -48,7 +48,7 @@ export async function createStaff(_previous: ActionState, formData: FormData): P
     return { status: "error", message: "No se pudo crear el perfil del usuario." };
   }
 
-  revalidatePath("/usuarios");
+  revalidatePath("/panel/usuarios");
   return { status: "success", message: `Usuario ${nombre} creado. Compártele su correo y contraseña.` };
 }
 
@@ -67,7 +67,7 @@ export async function setStaffActive(id: string, active: boolean): Promise<Actio
     .auth.admin.updateUserById(id, { ban_duration: active ? "none" : "876000h" })
     .catch(() => undefined);
 
-  revalidatePath("/usuarios");
+  revalidatePath("/panel/usuarios");
   return { status: "success", message: active ? "Usuario activado." : "Usuario desactivado." };
 }
 

@@ -1,12 +1,14 @@
 export type Role = "admin" | "recepcion";
 
 export const SIGN_IN_PATH = "/ingresar";
-export const HOME_PATH = "/";
+/** Landing page of the signed-in area; `/` is the public website. */
+export const HOME_PATH = "/panel";
 
-const PUBLIC_PATHS = new Set([SIGN_IN_PATH]);
+/** Reachable without a session. Everything else is closed by default and sends anonymous visitors to the login. */
+const PUBLIC_PATHS = new Set(["/", SIGN_IN_PATH, "/robots.txt", "/sitemap.xml"]);
 
-/** Areas only the administrator may open (PRD §6). Everything else is shared by both roles. */
-const ADMIN_ONLY_PATHS = ["/socios/importar", "/usuarios", "/configuracion"];
+/** Areas only the administrator may open (PRD §4 M3). Everything else in the panel is shared by both roles. */
+const ADMIN_ONLY_PATHS = ["/panel/socios/importar", "/panel/usuarios", "/panel/planes", "/panel/sitio"];
 
 function matches(pathname: string, base: string): boolean {
   return pathname === base || pathname.startsWith(`${base}/`);

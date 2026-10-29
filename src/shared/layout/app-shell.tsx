@@ -16,7 +16,7 @@ export function AppShell({ session, children }: { session: Session; children: Re
     <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
       {/* Sidebar (desktop) */}
       <aside className="sticky top-0 hidden h-dvh flex-col border-r bg-card lg:flex">
-        <Link href="/" className="flex items-center gap-3 border-b px-5 py-5">
+        <Link href="/panel" className="flex items-center gap-3 border-b px-5 py-5">
           <Image src={logo} alt="" className="size-11" />
           <span className="grid leading-tight">
             <span className="font-display text-lg uppercase tracking-[0.18em] text-primary">Spartacus</span>
@@ -42,7 +42,7 @@ export function AppShell({ session, children }: { session: Session; children: Re
 
       {/* Top bar (phones and tablets) */}
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b bg-card/95 px-4 backdrop-blur lg:hidden">
-        <Link href="/" className="flex items-center gap-2">
+        <Link href="/panel" className="flex items-center gap-2">
           <Image src={logo} alt="" className="size-8" />
           <span className="font-display text-base uppercase tracking-[0.18em] text-primary">Spartacus</span>
         </Link>

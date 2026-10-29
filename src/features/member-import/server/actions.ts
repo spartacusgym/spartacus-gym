@@ -91,7 +91,7 @@ export async function commitImport(input: CommitInput): Promise<CommitResult> {
   if (missingRequired(mapping).length) return { ok: false, message: "Asigna las columnas de nombre y teléfono." };
 
   const supabase = await createServerSupabase();
-  const { data: plans, error: plansError } = await supabase.from("planes").select("id, nombre, duracion_dias").eq("activo", true);
+  const { data: plans, error: plansError } = await supabase.from("planes").select("id, nombre, duracion_meses").eq("activo", true);
   if (plansError) return { ok: false, message: "No se pudo cargar el catálogo de planes." };
 
   // Never trust the browser's preview: validate again with the same rules.
@@ -116,8 +116,8 @@ export async function commitImport(input: CommitInput): Promise<CommitResult> {
     return { ok: false, message: `No se importó nada: la carga se revirtió completa.${detail}` };
   }
 
-  revalidatePath("/socios");
-  revalidatePath("/");
+  revalidatePath("/panel/socios");
+  revalidatePath("/panel");
 
   return {
     ok: true,

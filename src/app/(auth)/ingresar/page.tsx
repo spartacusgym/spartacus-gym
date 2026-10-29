@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
+import { HOME_PATH } from "@/features/auth/domain/route-access";
 import { SignInForm } from "@/features/auth/components/sign-in-form";
 import { getSession } from "@/features/auth/server/session";
 import logo from "../../../../public/brand/spartacus-logo.png";
@@ -8,7 +9,7 @@ import logo from "../../../../public/brand/spartacus-logo.png";
 export const metadata: Metadata = { title: "Ingresar" };
 
 export default async function SignInPage() {
-  if (await getSession()) redirect("/");
+  if (await getSession()) redirect(HOME_PATH);
 
   return (
     <div className="grid gap-8">

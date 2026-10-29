@@ -44,9 +44,9 @@ export async function createMember(_previous: ActionState, formData: FormData): 
     await supabase.from("medidas").insert({ socio_id: data.id, peso_kg, creado_por: session.userId });
   }
 
-  revalidatePath("/socios");
-  revalidatePath("/");
-  redirect(`/socios/${data.id}?creado=1`);
+  revalidatePath("/panel/socios");
+  revalidatePath("/panel");
+  redirect(`/panel/socios/${data.id}?creado=1`);
 }
 
 export async function updateMember(id: string, _previous: ActionState, formData: FormData): Promise<ActionState> {
@@ -96,9 +96,9 @@ export async function updateMember(id: string, _previous: ActionState, formData:
     }
   }
 
-  revalidatePath("/socios");
-  revalidatePath(`/socios/${id}`);
-  revalidatePath("/");
+  revalidatePath("/panel/socios");
+  revalidatePath(`/panel/socios/${id}`);
+  revalidatePath("/panel");
   return { status: "success", message: "Cambios guardados." };
 }
 
@@ -110,8 +110,8 @@ export async function setMemberActive(id: string, active: boolean): Promise<Acti
   const { error } = await supabase.from("socios").update({ activo: active }).eq("id", id);
   if (error) return { status: "error", message: dbErrorMessage(error) };
 
-  revalidatePath("/socios");
-  revalidatePath(`/socios/${id}`);
-  revalidatePath("/");
+  revalidatePath("/panel/socios");
+  revalidatePath(`/panel/socios/${id}`);
+  revalidatePath("/panel");
   return { status: "success", message: active ? "Socio reactivado." : "Socio desactivado." };
 }

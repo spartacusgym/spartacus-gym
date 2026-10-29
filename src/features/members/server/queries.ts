@@ -55,32 +55,21 @@ export async function getWeightHistory(memberId: string) {
 
 export interface MemberCounts {
   total: number;
-  activo: number;
+  al_dia: number;
   por_vencer: number;
   vencido: number;
-  sin_plan: number;
+  pendiente_pago: number;
+  sin_membresia: number;
 }
 
 export async function getMemberCounts(): Promise<MemberCounts> {
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.from("socios_estado").select("estado").eq("activo", true);
   if (error) throw new Error(`No se pudieron contar los socios: ${error.message}`);
-  const counts: MemberCounts = { total: 0, activo: 0, por_vencer: 0, vencido: 0, sin_plan: 0 };
+  const counts: MemberCounts = { total: 0, al_dia: 0, por_vencer: 0, vencido: 0, pendiente_pago: 0, sin_membresia: 0 };
   for (const row of data ?? []) {
     counts.total += 1;
     counts[row.estado] += 1;
   }
   return counts;
-}
-
-export async function listExpiringSoon(): Promise<SocioEstadoRow[]> {
-  const supabase = await createServerSupabase();
-  const { data } = await supabase
-    .from("socios_estado")
-    .select("*")
-    .eq("activo", true)
-    .in("estado", ["por_vencer", "vencido"])
-    .order("fecha_vencimiento", { ascending: true })
-    .limit(10);
-  return data ?? [];
 }

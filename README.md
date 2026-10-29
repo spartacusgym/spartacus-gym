@@ -1,8 +1,8 @@
 # Spartacus Gym
 
-App web de gestión de socios para Spartacus Gym: login con roles, socios, importador desde Excel y, en las siguientes fases, planes, pagos, asistencia por huellero y mensajes por WhatsApp.
+Sitio web público y panel de gestión de Spartacus Gym. El sitio (`/`) muestra los planes y lleva a WhatsApp; el panel (`/panel`) tiene login con roles, socios con seguimiento (membresía, pagos y bienvenida por WhatsApp), importador desde Excel, planes y contenido del sitio. Siguen los mensajes automáticos, la pasarela de pagos y la asistencia por huellero.
 
-- Producto: [docs/prd.md](docs/prd.md) (PRD v1.1)
+- Producto: [docs/prd.md](docs/prd.md) (PRD v1.3)
 - Plan por fases: [docs/roadmap.md](docs/roadmap.md)
 
 ## Stack
@@ -13,13 +13,15 @@ Next.js 16 (App Router, Server Actions) · Tailwind 4 · componentes estilo shad
 
 ```bash
 npm install
-supabase start                      # Postgres, Auth y Studio en puertos 543xx
+supabase start                      # Postgres, Auth y Studio en puertos 563xx
 cp .env.local.example .env.local    # pega los valores que imprime `supabase status`
 npm run seed:admin -- --email dueno@spartacusgym.co --password "Clave-Segura-123" --nombre "Nombre Dueño"
 npm run dev                         # http://localhost:3000
 ```
 
-`supabase start` aplica `supabase/migrations/` (esquema, RLS, los 5 planes y la función `importar_socios`).
+`supabase start` aplica `supabase/migrations/` (esquema, RLS, los 5 planes, el contenido del sitio y las funciones `importar_socios` y `guardar_plan`).
+
+Variable opcional `NEXT_PUBLIC_SITE_URL` (por ejemplo `https://spartacusgym.co`): dominio público para enlaces canónicos, sitemap y vista previa al compartir. En Vercel usa el dominio de producción si no se define; en local cae a `http://localhost:3000`.
 
 ## Scripts
 
@@ -29,14 +31,15 @@ npm run dev                         # http://localhost:3000
 | `npm run build` | Build de producción |
 | `npm test` | Pruebas de reglas de negocio (Vitest) |
 | `npm run lint` / `npm run typecheck` | ESLint y TypeScript |
-| `npm run db:types` | Regenera `database.types.ts` desde Supabase local |
+| `npm run db:types` | Genera tipos desde Supabase local. **No lo dejes sobre `src/shared/supabase/database.types.ts`**: ese archivo se mantiene a mano y exporta alias (`SocioRow`, `PlanRow`…) que la app usa; sirve para comparar |
 | `npm run seed:admin` | Crea o promueve el primer administrador |
 
 ## Estructura
 
 ```
 src/
-  app/                 rutas: (auth)/ingresar, (app)/ inicio, socios, socios/importar, usuarios
+  app/                 rutas: (public)/ sitio web, (auth)/ingresar, panel/ (inicio, socios, socios/importar,
+                       planes, sitio, usuarios)
   features/<módulo>/   domain/ (reglas puras + pruebas), server/ (queries y actions), components/
   shared/              ui, layout, supabase, utilidades
 supabase/migrations/   esquema versionado

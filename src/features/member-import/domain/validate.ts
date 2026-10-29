@@ -7,6 +7,7 @@ import {
   parseDecimal,
   parseYesNo,
 } from "@/features/members/domain/normalize";
+import { addMonths } from "@/features/memberships/domain/periods";
 import { addDays, parseSheetDate } from "./dates";
 import type { ColumnMapping, ImportFieldKey } from "./fields";
 
@@ -15,7 +16,7 @@ export type Cell = string | number | boolean | null;
 export interface PlanOption {
   id: string;
   nombre: string;
-  duracion_dias: number;
+  duracion_meses: number;
 }
 
 /** A row ready for importar_socios(). Keys match the SQL function's contract. */
@@ -140,8 +141,9 @@ export function validateRows(rows: Cell[][], mapping: ColumnMapping, plans: Plan
     if (emptyToNull(rawStart) && !inicio) warnings.push(`Fecha de inicio «${rawStart}» no válida (usa dd/mm/aaaa).`);
     if (emptyToNull(rawEnd) && !vence) warnings.push(`Fecha de vencimiento «${rawEnd}» no válida (usa dd/mm/aaaa).`);
 
-    if (plan && inicio && !vence) vence = addDays(inicio, plan.duracion_dias);
-    if (plan && vence && !inicio) inicio = addDays(vence, -plan.duracion_dias);
+    // The expiry is the last day covered by payment: start 10/10 with a 1-month plan → 09/11 (PRD M8 rule 1).
+    if (plan && inicio && !vence) vence = addDays(addMonths(inicio, plan.duracion_meses), -1);
+    if (plan && vence && !inicio) inicio = addMonths(addDays(vence, 1), -plan.duracion_meses);
     if (inicio && vence && vence < inicio) {
       warnings.push("La fecha de vencimiento es anterior a la de inicio; se crea sin membresía.");
       inicio = vence = null;

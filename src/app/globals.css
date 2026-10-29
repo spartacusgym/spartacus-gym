@@ -87,6 +87,11 @@
   * {
     @apply border-border outline-ring/60;
   }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "cv11";

@@ -2,29 +2,30 @@ import { describe, expect, it } from "vitest";
 import { canAccess, isPublicPath } from "./route-access";
 
 describe("route access", () => {
-  it("only the sign-in page is public", () => {
-    expect(isPublicPath("/ingresar")).toBe(true);
-    expect(isPublicPath("/")).toBe(false);
-    expect(isPublicPath("/socios")).toBe(false);
+  it("only the website, the sign-in page and the crawler files are public", () => {
+    for (const path of ["/", "/ingresar", "/robots.txt", "/sitemap.xml"]) expect(isPublicPath(path)).toBe(true);
+    for (const path of ["/panel", "/panel/socios", "/panel/planes", "/socios"]) expect(isPublicPath(path)).toBe(false);
   });
 
   it("admin opens everything", () => {
-    for (const path of ["/", "/socios", "/socios/importar", "/usuarios", "/configuracion"]) {
+    for (const path of ["/panel", "/panel/socios", "/panel/socios/importar", "/panel/usuarios", "/panel/planes", "/panel/sitio"]) {
       expect(canAccess("admin", path)).toBe(true);
     }
   });
 
-  it("reception works with members but cannot import, manage users or configure", () => {
-    expect(canAccess("recepcion", "/")).toBe(true);
-    expect(canAccess("recepcion", "/socios")).toBe(true);
-    expect(canAccess("recepcion", "/socios/nuevo")).toBe(true);
-    expect(canAccess("recepcion", "/socios/importar")).toBe(false);
-    expect(canAccess("recepcion", "/socios/importar/plantilla")).toBe(false);
-    expect(canAccess("recepcion", "/usuarios")).toBe(false);
-    expect(canAccess("recepcion", "/configuracion/planes")).toBe(false);
+  it("reception works with members but cannot import, manage users, plans or the website", () => {
+    expect(canAccess("recepcion", "/panel")).toBe(true);
+    expect(canAccess("recepcion", "/panel/socios")).toBe(true);
+    expect(canAccess("recepcion", "/panel/socios/nuevo")).toBe(true);
+    expect(canAccess("recepcion", "/panel/socios/importar")).toBe(false);
+    expect(canAccess("recepcion", "/panel/socios/importar/plantilla")).toBe(false);
+    expect(canAccess("recepcion", "/panel/usuarios")).toBe(false);
+    expect(canAccess("recepcion", "/panel/planes")).toBe(false);
+    expect(canAccess("recepcion", "/panel/planes/nuevo")).toBe(false);
+    expect(canAccess("recepcion", "/panel/sitio")).toBe(false);
   });
 
   it("does not treat lookalike prefixes as admin areas", () => {
-    expect(canAccess("recepcion", "/usuarios-x")).toBe(true);
+    expect(canAccess("recepcion", "/panel/usuarios-x")).toBe(true);
   });
 });

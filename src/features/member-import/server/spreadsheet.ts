@@ -96,7 +96,7 @@ export function buildTemplate(planNames: string[]): Buffer {
     ["peso_kg", "No", "Peso en kilos; acepta coma decimal (72,5)"],
     ["plan", "No", `Uno de: ${planNames.join(" · ")}`],
     ["fecha_inicio", "No", "dd/mm/aaaa. Si hay plan y falta el vencimiento, se calcula con la duración del plan"],
-    ["fecha_vencimiento", "No", "dd/mm/aaaa"],
+    ["fecha_vencimiento", "No", "dd/mm/aaaa. Último día pagado: de ahí se calcula el próximo pago"],
     ["id_huella", "No", "Número del socio en el huellero"],
     ["convenio", "No", "sí / no (Convenio Gran Caldas)"],
     ["autoriza_datos", "No", "sí / no: autorizó el tratamiento de datos sensibles (Ley 1581)"],

@@ -4,9 +4,9 @@ import { autoMapColumns } from "./fields";
 import { matchPlan, summarize, validateRows, type PlanOption } from "./validate";
 
 const plans: PlanOption[] = [
-  { id: "p-full", nombre: "Plan Full", duracion_dias: 30 },
-  { id: "p-3x", nombre: "Plan 3 veces por semana", duracion_dias: 30 },
-  { id: "p-pareja", nombre: "Plan Pareja", duracion_dias: 30 },
+  { id: "p-full", nombre: "Plan Full", duracion_meses: 1 },
+  { id: "p-3x", nombre: "Plan 3 veces por semana", duracion_meses: 1 },
+  { id: "p-pareja", nombre: "Plan Pareja", duracion_meses: 1 },
 ];
 
 const headers = ["Nombre", "Celular", "RH", "Peso", "Plan", "Fecha inicio", "Vence", "Autoriza datos"];
@@ -47,6 +47,15 @@ describe("validateRows", () => {
       fecha_vencimiento: "2026-10-31",
       autoriza_datos: true,
     });
+  });
+
+  it("derives the start date from the expiry, and covers several months for longer plans", () => {
+    const [fromExpiry] = validateRows([["Ana", "3104445566", null, null, "full", null, "09/11/2026", null]], mapping, plans);
+    expect(fromExpiry.member).toMatchObject({ fecha_inicio: "2026-10-10", fecha_vencimiento: "2026-11-09" });
+
+    const quarterly = [{ id: "p-trim", nombre: "Plan Trimestral", duracion_meses: 3 }];
+    const [row] = validateRows([["Luis", "3109998877", null, null, "trimestral", "10/10/2026", null, null]], mapping, quarterly);
+    expect(row.member).toMatchObject({ fecha_inicio: "2026-10-10", fecha_vencimiento: "2027-01-09" });
   });
 
   it("rejects rows without name or with an invalid phone, and duplicated phones inside the file", () => {

@@ -242,7 +242,7 @@ function UploadStep({ pending, onFile }: { pending: boolean; onFile: (file: File
         </CardHeader>
         <CardContent className="grid gap-3">
           <Button asChild variant="outline">
-            <a href="/socios/importar/plantilla" download>
+            <a href="/panel/socios/importar/plantilla" download>
               <Download aria-hidden />
               Descargar plantilla
             </a>
@@ -614,7 +614,7 @@ function ResultStep({ result, onAgain }: { result: Extract<CommitResult, { ok: t
             Importar otro archivo
           </Button>
           <Button asChild>
-            <Link href="/socios">
+            <Link href="/panel/socios">
               <Users aria-hidden />
               Ver socios
             </Link>
