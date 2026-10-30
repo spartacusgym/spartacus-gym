@@ -13,6 +13,7 @@ import { RH_VALUES } from "../domain/normalize";
 export interface MemberFormDefaults {
   nombre?: string;
   telefono?: string;
+  documento?: string | null;
   rh?: string | null;
   eps?: string | null;
   edad?: number | null;
@@ -28,6 +29,8 @@ interface MemberFormProps {
   action: (state: ActionState, formData: FormData) => Promise<ActionState>;
   defaults?: MemberFormDefaults;
   submitLabel: string;
+  /** New members need their document; when editing it can stay empty until recepción has it. */
+  requireDocument?: boolean;
 }
 
 /** After a failed submit, show what the user typed instead of the saved values. */
@@ -42,7 +45,7 @@ function fromEcho(values: Record<string, string>): MemberFormDefaults {
   };
 }
 
-export function MemberForm({ action, defaults: saved = {}, submitLabel }: MemberFormProps) {
+export function MemberForm({ action, defaults: saved = {}, submitLabel, requireDocument = false }: MemberFormProps) {
   const [state, formAction, pending] = useActionState(action, idleState);
   useActionToast(state);
   const errors = state.fieldErrors ?? {};
@@ -77,6 +80,19 @@ export function MemberForm({ action, defaults: saved = {}, submitLabel }: Member
             required
           />
           <FieldError id="telefono-error" errors={errors.telefono} />
+        </div>
+        <div className="grid gap-2 sm:col-span-2">
+          <Label htmlFor="documento">Documento de identidad{requireDocument ? " *" : ""}</Label>
+          <Input
+            {...field("documento")}
+            defaultValue={defaults.documento ?? ""}
+            inputMode="numeric"
+            placeholder="1032456789"
+            autoComplete="off"
+            required={requireDocument}
+          />
+          <p className="text-xs text-muted-foreground">Solo números. Con este documento el socio registra su ingreso en la pantalla de la entrada.</p>
+          <FieldError id="documento-error" errors={errors.documento} />
         </div>
         <div className="grid gap-2">
           <Label htmlFor="rh">RH</Label>

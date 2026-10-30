@@ -20,6 +20,7 @@ const FILTER_LABEL: Record<StatusFilter, string> = {
   pendiente_pago: "Pendientes",
   sin_membresia: "Sin membresía",
   inactivos: "Inactivos",
+  sin_documento: "Sin documento",
 };
 
 export default async function MembersPage({ searchParams }: { searchParams: Promise<{ q?: string; estado?: string }> }) {
@@ -63,7 +64,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
 
       <form className="relative mb-4" role="search">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input name="q" defaultValue={q} placeholder="Buscar por nombre o celular" className="pl-9" aria-label="Buscar socio" />
+        <Input name="q" defaultValue={q} placeholder="Buscar por nombre, celular o documento" className="pl-9" aria-label="Buscar socio" />
         {status !== "todos" && <input type="hidden" name="estado" value={status} />}
       </form>
 

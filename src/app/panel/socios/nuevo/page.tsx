@@ -17,10 +17,10 @@ export default async function NewMemberPage() {
         <ArrowLeft className="size-4" aria-hidden />
         Socios
       </Link>
-      <PageHeader title="Nuevo socio" description="Nombre y celular son obligatorios. El plan se asigna en la fase 2." />
+      <PageHeader title="Nuevo socio" description="Nombre, celular y documento son obligatorios. Después de guardar puedes asignarle un plan." />
       <Card>
         <CardContent className="pt-5">
-          <MemberForm action={createMember} submitLabel="Registrar socio" />
+          <MemberForm action={createMember} submitLabel="Registrar socio" requireDocument />
         </CardContent>
       </Card>
     </div>

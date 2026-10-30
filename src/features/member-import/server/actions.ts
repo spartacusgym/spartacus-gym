@@ -54,6 +54,16 @@ export async function findExistingPhones(phones: string[]): Promise<string[]> {
   return found;
 }
 
+/** documento → teléfono of the member that already has it, for the documents of the file. */
+async function findDocumentOwners(supabase: Awaited<ReturnType<typeof createServerSupabase>>, documents: string[]) {
+  const owners = new Map<string, string>();
+  for (let i = 0; i < documents.length; i += 200) {
+    const { data } = await supabase.from("socios").select("documento, telefono").in("documento", documents.slice(i, i + 200));
+    for (const row of data ?? []) if (row.documento) owners.set(row.documento, row.telefono);
+  }
+  return owners;
+}
+
 const cellSchema = z.union([z.string().max(500), z.number(), z.boolean(), z.null()]);
 const mappingSchema = z.object(
   Object.fromEntries(IMPORT_FIELDS.map((f) => [f.key, z.number().int().min(0).max(MAX_COLUMNS - 1).nullable()])) as Record<
@@ -96,10 +106,22 @@ export async function commitImport(input: CommitInput): Promise<CommitResult> {
 
   // Never trust the browser's preview: validate again with the same rules.
   const validated = validateRows(rows as Cell[][], mapping, plans ?? []);
-  const members = validated.flatMap((r) => (r.member ? [r.member] : [])) satisfies ImportMember[];
-  const rejectedRows = validated
-    .filter((r) => !r.member)
-    .map((r) => ({ rowNumber: r.rowNumber, nombre: r.nombre, telefono: r.telefono, motivo: r.errors.join(" ") }));
+
+  // A document that already belongs to another member would abort the whole import, so those rows are rejected up front.
+  const owners = await findDocumentOwners(
+    supabase,
+    validated.flatMap((r) => (r.member?.documento ? [r.member.documento] : [])),
+  );
+  const members: ImportMember[] = [];
+  const rejectedRows: { rowNumber: number; nombre: string; telefono: string; motivo: string }[] = [];
+  for (const r of validated) {
+    const ownerPhone = r.member?.documento ? owners.get(r.member.documento) : undefined;
+    if (r.member && (ownerPhone === undefined || ownerPhone === r.member.telefono)) members.push(r.member);
+    else {
+      const motivo = r.member ? "El documento ya pertenece a otro socio." : r.errors.join(" ");
+      rejectedRows.push({ rowNumber: r.rowNumber, nombre: r.nombre, telefono: r.telefono, motivo });
+    }
+  }
 
   if (members.length === 0) return { ok: false, message: "No hay filas válidas para importar." };
 
@@ -112,7 +134,7 @@ export async function commitImport(input: CommitInput): Promise<CommitResult> {
 
   if (error || !summary) {
     console.error("[import] importar_socios failed", error);
-    const detail = error?.code === "23505" ? " Un ID de huella del archivo ya está asignado a otro socio." : "";
+    const detail = error?.code === "23505" ? " Un documento o un ID de huella del archivo ya está asignado a otro socio." : "";
     return { ok: false, message: `No se importó nada: la carga se revirtió completa.${detail}` };
   }
 

@@ -5,6 +5,7 @@ export function dbErrorMessage(error: PostgrestError | null, fallback = "No se p
   if (!error) return fallback;
   if (error.code === "23505") {
     if (error.message.includes("telefono")) return "Ya existe un socio con ese teléfono.";
+    if (error.message.includes("documento")) return "Ese documento ya pertenece a otro socio.";
     if (error.message.includes("id_huella")) return "Ese ID de huella ya está asignado a otro socio.";
     if (error.message.includes("planes_nombre_key")) return "Ya existe un plan con ese nombre.";
     if (error.message.includes("membresias_una_activa")) return "El socio ya tiene una membresía activa. Cancélala primero.";

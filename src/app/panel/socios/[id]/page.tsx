@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { listRecentCheckIns } from "@/features/attendance/server/queries";
 import { requirePageAccess } from "@/features/auth/server/session";
 import { MemberForm } from "@/features/members/components/member-form";
 import { StatusBadge } from "@/features/members/components/status-badge";
@@ -28,13 +29,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 
 export const metadata: Metadata = { title: "Socio" };
 
+const CHECK_IN_ORIGIN_LABEL = { documento: "Por documento", manual: "Manual", huella: "Huellero" } as const;
+
 export default async function MemberPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ creado?: string }> }) {
   const { id } = await params;
   const session = await requirePageAccess(`/panel/socios/${id}`);
   if (!z.uuid().safeParse(id).success) notFound();
   const { creado } = await searchParams;
 
-  const [member, weights, followUp] = await Promise.all([getMember(id), getWeightHistory(id), getMemberFollowUp(id)]);
+  const [member, weights, followUp, checkIns] = await Promise.all([getMember(id), getWeightHistory(id), getMemberFollowUp(id), listRecentCheckIns(id)]);
   if (!member) notFound();
 
   const today = todayInBogota();
@@ -77,6 +80,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge status={member.estado} active={member.activo} />
             <span className="tabular">{formatPhone(member.telefono)}</span>
+            {!member.documento && <Badge tone="warning">Sin documento</Badge>}
             {dueNote && <span>· {dueNote}</span>}
             {member.origen === "importacion" && <span>· importado</span>}
           </span>
@@ -98,6 +102,11 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
       {creado === "1" && (
         <p className="mb-6 rounded-lg border border-success/40 bg-success-soft p-3 text-sm text-success" role="status">
           Socio registrado. Ahora puedes asignarle una membresía.
+        </p>
+      )}
+      {!member.documento && member.activo && (
+        <p className="mb-6 rounded-lg border border-orange/40 bg-orange-soft p-3 text-sm" role="status">
+          Este socio no tiene documento registrado, así que no podrá registrar su ingreso en la entrada. Complétalo en la <strong>Ficha</strong>.
         </p>
       )}
       {suggestWelcome && (
@@ -292,8 +301,24 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
             <CardHeader>
               <CardTitle>Asistencia</CardTitle>
             </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
-              {member.ultima_asistencia ? `Última visita: ${formatDateTime(member.ultima_asistencia)}` : "Sin datos de asistencia"}
+            <CardContent className="grid gap-3 text-sm">
+              {member.ultima_asistencia ? (
+                <>
+                  <p className="text-muted-foreground">
+                    Última visita: <span className="font-medium text-foreground">{formatDateTime(member.ultima_asistencia)}</span>
+                  </p>
+                  <ul className="divide-y divide-border">
+                    {checkIns.map((c) => (
+                      <li key={c.id} className="flex justify-between gap-3 py-2">
+                        <span className="tabular">{formatDateTime(c.fecha_hora)}</span>
+                        <span className="text-muted-foreground">{CHECK_IN_ORIGIN_LABEL[c.origen]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p className="text-muted-foreground">Sin datos de asistencia</p>
+              )}
             </CardContent>
           </Card>
 

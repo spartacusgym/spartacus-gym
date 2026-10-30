@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeName, normalizePhone, normalizeRh, parseDecimal, parseYesNo } from "./normalize";
+import { normalizeDocument, normalizeName, normalizePhone, normalizeRh, parseDecimal, parseYesNo } from "./normalize";
 
 describe("normalizePhone", () => {
   it.each([
@@ -17,6 +17,24 @@ describe("normalizePhone", () => {
 
   it.each(["", "12345", "30012345678", null, undefined, "abc"])("rejects %s", (raw) => {
     expect(normalizePhone(raw)).toBeNull();
+  });
+});
+
+describe("normalizeDocument", () => {
+  it.each([
+    ["1032456789", "1032456789"],
+    ["1.032.456.789", "1032456789"],
+    ["1 032 456 789", "1032456789"],
+    ["10324-56789", "1032456789"],
+    [1032456789, "1032456789"],
+    ["12345", "12345"],
+    ["123456789012", "123456789012"],
+  ])("%s → %s", (raw, expected) => {
+    expect(normalizeDocument(raw)).toBe(expected);
+  });
+
+  it.each(["", "1234", "1234567890123", "abc123456", "123456a", null, undefined])("rejects %s", (raw) => {
+    expect(normalizeDocument(raw)).toBeNull();
   });
 });
 

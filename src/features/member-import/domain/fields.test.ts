@@ -18,4 +18,16 @@ describe("autoMapColumns", () => {
     expect(mapping.nombre).toBe(0);
     expect(missingRequired(mapping)).toEqual(["telefono"]);
   });
+
+  it("recognizes the national ID under its usual spreadsheet names", () => {
+    for (const header of ["Documento", "Cédula", "CC", "No. Documento", "Número de documento", "Identificación", "C.C."]) {
+      expect(autoMapColumns(["Nombre", "Celular", header]).documento, header).toBe(2);
+    }
+  });
+
+  it("does not confuse the document with the fingerprint ID", () => {
+    const mapping = autoMapColumns(["Nombre", "Celular", "Cédula", "ID huella"]);
+    expect(mapping).toMatchObject({ documento: 2, id_huella: 3 });
+  });
 });
+

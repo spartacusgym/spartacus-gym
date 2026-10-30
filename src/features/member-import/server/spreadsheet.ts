@@ -79,7 +79,7 @@ export function buildTemplate(planNames: string[]): Buffer {
   const workbook = XLSX.utils.book_new();
   const headers = IMPORT_FIELDS.map((f) => f.key);
   const example = IMPORT_FIELDS.map((f) => f.example);
-  const example2 = ["María López", "310 555 1234", "A+", "Nueva EPS", "34", "61", "", "", "", "", "no", "sí", "no", ""];
+  const example2 = ["María López", "310 555 1234", "52987654", "A+", "Nueva EPS", "34", "61", "", "", "", "", "no", "sí", "no", ""];
   const members = XLSX.utils.aoa_to_sheet([headers, example, example2]);
   members["!cols"] = headers.map((h) => ({ wch: Math.max(14, h.length + 4) }));
   XLSX.utils.book_append_sheet(workbook, members, "Socios");
@@ -90,6 +90,7 @@ export function buildTemplate(planNames: string[]): Buffer {
     ["Columna", "Obligatoria", "Qué escribir"],
     ["nombre", "Sí", "Nombre completo del socio"],
     ["telefono", "Sí", "Celular de 10 dígitos (acepta +57, espacios y guiones). No se repite entre socios."],
+    ["documento", "No", "Cédula o documento, solo números (5 a 12 dígitos; acepta puntos). Con él el socio registra su ingreso en la entrada. No se repite entre socios."],
     ["rh", "No", "A+, A-, B+, B-, AB+, AB-, O+ u O- (también «O positivo»)"],
     ["eps", "No", "Nombre de la EPS"],
     ["edad", "No", "Años, entre 10 y 100"],

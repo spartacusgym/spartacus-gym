@@ -15,6 +15,15 @@ export function normalizePhone(raw: unknown): string | null {
   return digits.length === 10 ? `+57${digits}` : null;
 }
 
+/** National ID: digits only, 5 to 12 of them. "1.234.567" and "1 234 567" → "1234567". */
+export const DOCUMENT_PATTERN = /^[0-9]{5,12}$/;
+
+export function normalizeDocument(raw: unknown): string | null {
+  if (raw === null || raw === undefined) return null;
+  const digits = String(raw).replace(/[\s.,-]/g, "");
+  return DOCUMENT_PATTERN.test(digits) ? digits : null;
+}
+
 /** Strips accents and lowercases: "Tipo de Sangre" → "tipo de sangre". */
 export function fold(value: string): string {
   return value

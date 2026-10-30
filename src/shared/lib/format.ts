@@ -13,6 +13,13 @@ export function formatDate(isoDate: string | null | undefined): string {
   return `${d}/${m}/${y}`;
 }
 
+const longDateFormatter = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** "2026-11-10" → "10 de noviembre de 2026". Formats in UTC so the day never shifts with the local time zone. */
+export function formatLongDate(isoDate: string): string {
+  return longDateFormatter.format(new Date(`${isoDate.slice(0, 10)}T00:00:00Z`));
+}
+
 export function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat("es-CO", { dateStyle: "short", timeStyle: "short", timeZone: TZ }).format(new Date(iso));
 }

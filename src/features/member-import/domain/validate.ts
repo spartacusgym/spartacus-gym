@@ -1,6 +1,7 @@
 import {
   emptyToNull,
   fold,
+  normalizeDocument,
   normalizeName,
   normalizePhone,
   normalizeRh,
@@ -23,6 +24,7 @@ export interface PlanOption {
 export interface ImportMember {
   nombre: string;
   telefono: string;
+  documento: string | null;
   rh: string | null;
   eps: string | null;
   edad: number | null;
@@ -78,6 +80,7 @@ function isBlankRow(row: Cell[]): boolean {
  */
 export function validateRows(rows: Cell[][], mapping: ColumnMapping, plans: PlanOption[]): ValidatedRow[] {
   const seenPhones = new Map<string, number>();
+  const seenDocuments = new Map<string, number>();
   const result: ValidatedRow[] = [];
 
   rows.forEach((row, index) => {
@@ -98,6 +101,19 @@ export function validateRows(rows: Cell[][], mapping: ColumnMapping, plans: Plan
     else if (!telefono) errors.push(`Teléfono inválido «${rawPhone}»: debe tener 10 dígitos.`);
     else if (seenPhones.has(telefono)) errors.push(`Teléfono repetido: ya aparece en la fila ${seenPhones.get(telefono)}.`);
     else seenPhones.set(telefono, rowNumber);
+
+    // The document is how the member registers their own entry, so a repeated one is an error; a malformed one is
+    // dropped with a warning (the member still gets created and recepción can complete it later).
+    const rawDocument = emptyToNull(get("documento"));
+    let documento: string | null = null;
+    if (rawDocument) {
+      documento = normalizeDocument(rawDocument);
+      if (!documento) warnings.push(`Documento «${rawDocument}» no válido (solo números, de 5 a 12 dígitos); se omite.`);
+      else if (seenDocuments.has(documento)) {
+        errors.push(`Documento repetido: ya aparece en la fila ${seenDocuments.get(documento)}.`);
+        documento = null;
+      } else seenDocuments.set(documento, rowNumber);
+    }
 
     const rawRh = emptyToNull(get("rh"));
     const rh = normalizeRh(rawRh);
@@ -161,6 +177,7 @@ export function validateRows(rows: Cell[][], mapping: ColumnMapping, plans: Plan
         ? {
             nombre,
             telefono,
+            documento,
             rh,
             eps: eps ? eps.slice(0, 80) : null,
             edad,

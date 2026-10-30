@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { dueText } from "@/features/memberships/domain/periods";
 import { formatDate, formatPhone } from "@/shared/lib/format";
 import type { SocioEstadoRow } from "@/shared/supabase/database.types";
+import { Badge } from "@/shared/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { StatusBadge } from "./status-badge";
 
@@ -22,6 +23,7 @@ export function MembersTable({ members }: { members: SocioEstadoRow[] }) {
                 <p className="tabular text-sm text-muted-foreground">{formatPhone(m.telefono)}</p>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <StatusBadge status={m.estado} active={m.activo} />
+                  {!m.documento && <Badge tone="warning">Sin documento</Badge>}
                   {m.plan_nombre && <span>{m.plan_nombre}</span>}
                   {m.proximo_pago && <span>· paga el {formatDate(m.proximo_pago)}</span>}
                 </div>
@@ -39,6 +41,7 @@ export function MembersTable({ members }: { members: SocioEstadoRow[] }) {
             <TableRow className="hover:bg-transparent">
               <TableHead>Nombre</TableHead>
               <TableHead>Teléfono</TableHead>
+              <TableHead className="hidden md:table-cell">Documento</TableHead>
               <TableHead className="hidden lg:table-cell">Plan</TableHead>
               <TableHead>Próximo pago</TableHead>
               <TableHead>Estado</TableHead>
@@ -58,6 +61,9 @@ export function MembersTable({ members }: { members: SocioEstadoRow[] }) {
                   {m.convenio && <span className="ml-2 text-xs text-muted-foreground">Convenio</span>}
                 </TableCell>
                 <TableCell className="tabular whitespace-nowrap text-muted-foreground">{formatPhone(m.telefono)}</TableCell>
+                <TableCell className="tabular hidden whitespace-nowrap md:table-cell">
+                  {m.documento ?? <Badge tone="warning">Sin documento</Badge>}
+                </TableCell>
                 <TableCell className="hidden text-muted-foreground lg:table-cell">{m.plan_nombre ?? "—"}</TableCell>
                 <TableCell className="tabular whitespace-nowrap">
                   {formatDate(m.proximo_pago)}

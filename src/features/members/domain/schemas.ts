@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizeName, normalizePhone, normalizeRh, parseDecimal, RH_VALUES } from "./normalize";
+import { normalizeDocument, normalizeName, normalizePhone, normalizeRh, parseDecimal, RH_VALUES } from "./normalize";
 
 const optionalText = (max: number) =>
   z
@@ -15,6 +15,23 @@ const checkbox = z
   .union([z.literal("on"), z.literal("true"), z.literal(""), z.null()])
   .optional()
   .transform((v) => v === "on" || v === "true");
+
+const DOCUMENT_MESSAGE = "Escribe el documento solo con números (entre 5 y 12 dígitos).";
+
+/** Optional ID number: blank stays null; anything else must be a valid document. */
+const optionalDocument = z
+  .string()
+  .optional()
+  .nullable()
+  .transform((v, ctx) => {
+    if (!v || !v.trim()) return null;
+    const document = normalizeDocument(v);
+    if (!document) {
+      ctx.addIssue({ code: "custom", message: DOCUMENT_MESSAGE });
+      return z.NEVER;
+    }
+    return document;
+  });
 
 /** Member form (create and edit). Values arrive as FormData strings. */
 export const memberSchema = z.object({
@@ -34,6 +51,7 @@ export const memberSchema = z.object({
       }
       return phone;
     }),
+  documento: optionalDocument,
   rh: z
     .string()
     .optional()
@@ -79,6 +97,11 @@ export const memberSchema = z.object({
   convenio: checkbox,
   autoriza_datos: checkbox,
   autoriza_whatsapp: checkbox,
+});
+
+/** New members must have their document: without it they cannot register their own entry at /ingreso. */
+export const createMemberSchema = memberSchema.extend({
+  documento: optionalDocument.refine((v) => v !== null, { message: "Escribe el documento del socio." }),
 });
 
 export type MemberInput = z.output<typeof memberSchema>;

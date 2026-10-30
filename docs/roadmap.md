@@ -24,7 +24,7 @@ Imagen principal del sitio (portada de M1): `public/brand/spartacus-landing.jpeg
 | 2. MVP: sitio, planes, membresías y pagos | M1, M2, M6, M7, M8, M9, M10, M11 | **Construida** (falta probar con la planilla real y desplegar) | Un socio nuevo llega por la web, se registra, paga y recibe su bienvenida |
 | 3. Mensajes automáticos y reportes | M12, M15 | Pendiente | Los recordatorios salen solos una semana sin duplicados |
 | 4. Pasarela de pagos | M13 | Por definir | Un pago con link o QR queda registrado sin intervención |
-| 5. Asistencia con huellero | M14 | En espera (no bloquea) | ≥ 90 % de ingresos de una semana llegan del huellero |
+| 5. Asistencia con huellero | M14 | **Opcional** (el ingreso por documento ya cubre la asistencia) | ≥ 90 % de ingresos de una semana llegan del huellero |
 | 6. Piloto | — | Pendiente | Dos semanas sin planilla paralela |
 
 ## Fase 1 — detalle
@@ -52,4 +52,5 @@ Cambios de modelo respecto a la fase 1: planes con frecuencia (todos los días /
 - [x] M1 Sitio público en `/` (portada con la imagen de marca) y panel en `/panel`.
 - [x] Adaptar el importador (M5) al nuevo modelo: membresía activa con pago de migración (monto 0).
 - [x] Cambio de precio de las membresías activas (solo administrador): «Cambiar precio» por socio y «Precio a socios» masivo por plan (`/panel/planes/[id]/precio`) con revisión previa, exclusiones y opción de actualizar el catálogo; historial de precios por membresía (`precios_membresia`) y cobro con el precio vigente al inicio del periodo.
+- [x] Ingreso por documento (`/ingreso`, pública): el socio escribe su documento (campo enmascarado) y la base decide si entra (sin registro, sin membresía, pago pendiente, ya registrado hoy, límite de días por semana lunes–domingo) y registra el ingreso en `asistencias`. Incluye el documento en la ficha (obligatorio al crear), en la búsqueda, en el importador, el aviso «sin documento» en el inicio y el límite de intentos por cliente.
 - [ ] Probar la fase 2 con la planilla real, completar el contenido del sitio en la nube y desplegar.

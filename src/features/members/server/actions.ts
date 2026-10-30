@@ -7,7 +7,7 @@ import { getAdminSession, getStaffSession } from "@/features/auth/server/session
 import { echoValues, type ActionState } from "@/shared/lib/action-state";
 import { dbErrorMessage } from "@/shared/lib/db-errors";
 import { createServerSupabase } from "@/shared/supabase/server";
-import { memberFormValues, memberSchema } from "../domain/schemas";
+import { createMemberSchema, memberFormValues, memberSchema } from "../domain/schemas";
 
 const idSchema = z.uuid();
 
@@ -15,7 +15,7 @@ export async function createMember(_previous: ActionState, formData: FormData): 
   const session = await getStaffSession();
   if (!session) return { status: "error", message: "Tu sesión terminó. Ingresa de nuevo." };
 
-  const parsed = memberSchema.safeParse(memberFormValues(formData));
+  const parsed = createMemberSchema.safeParse(memberFormValues(formData));
   if (!parsed.success) {
     return {
       status: "error",

@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarClock, ChevronRight, CircleSlash, Clock, TrendingUp, UserCheck, UserMinus, UserPlus, Users } from "lucide-react";
+import { AlertTriangle, CalendarClock, ChevronRight, CircleSlash, Clock, IdCard, TrendingUp, UserCheck, UserMinus, UserPlus, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requirePageAccess } from "@/features/auth/server/session";
@@ -43,6 +43,20 @@ export default async function HomePage() {
           </Link>
         ))}
       </div>
+
+      {counts.sin_documento > 0 && (
+        <Link
+          href="/panel/socios?estado=sin_documento"
+          className="mt-3 flex items-center gap-3 rounded-xl border border-orange/40 bg-orange-soft p-4 text-sm transition-colors hover:border-orange"
+        >
+          <IdCard className="size-5 shrink-0 text-orange" aria-hidden />
+          <span className="flex-1">
+            <strong className="tabular">{counts.sin_documento}</strong> {counts.sin_documento === 1 ? "socio sin documento" : "socios sin documento"}:{" "}
+            {counts.sin_documento === 1 ? "no podrá" : "no podrán"} registrar su ingreso.
+          </span>
+          <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+        </Link>
+      )}
 
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-xl border bg-card p-4">

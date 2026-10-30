@@ -16,7 +16,7 @@ export const STATUS_TONE: Record<EstadoSocio, "success" | "warning" | "danger" |
   sin_membresia: "neutral",
 };
 
-export const STATUS_FILTERS = ["todos", "al_dia", "por_vencer", "vencido", "pendiente_pago", "sin_membresia", "inactivos"] as const;
+export const STATUS_FILTERS = ["todos", "al_dia", "por_vencer", "vencido", "pendiente_pago", "sin_membresia", "inactivos", "sin_documento"] as const;
 export type StatusFilter = (typeof STATUS_FILTERS)[number];
 
 export function parseStatusFilter(value: string | undefined): StatusFilter {

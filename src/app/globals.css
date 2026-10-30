@@ -108,3 +108,13 @@
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }
+
+/* Countdown bar of the check-in result screen (/ingreso): drains left to right over the time the result stays up. */
+@keyframes drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}

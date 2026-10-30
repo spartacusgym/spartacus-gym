@@ -18,6 +18,7 @@ export async function listMembers({ q, status }: MemberListParams): Promise<Soci
   let query = supabase.from("socios_estado").select("*").order("nombre").limit(500);
 
   if (status === "inactivos") query = query.eq("activo", false);
+  else if (status === "sin_documento") query = query.eq("activo", true).is("documento", null);
   else {
     query = query.eq("activo", true);
     if (status !== "todos") query = query.eq("estado", status);
@@ -26,7 +27,10 @@ export async function listMembers({ q, status }: MemberListParams): Promise<Soci
   const term = q ? searchTerm(q) : "";
   if (term) {
     const digits = term.replace(/\D/g, "");
-    query = digits.length >= 3 ? query.ilike("telefono", `%${digits}%`) : query.ilike("nombre", `%${term}%`);
+    // Long digit strings can be a phone or an ID; short ones are phone fragments.
+    if (digits.length >= 5) query = query.or(`telefono.ilike.%${digits}%,documento.ilike.%${digits}%`);
+    else if (digits.length >= 3) query = query.ilike("telefono", `%${digits}%`);
+    else query = query.ilike("nombre", `%${term}%`);
   }
 
   const { data, error } = await query;
@@ -60,16 +64,19 @@ export interface MemberCounts {
   vencido: number;
   pendiente_pago: number;
   sin_membresia: number;
+  /** Active members without a document: they cannot register their own entry. */
+  sin_documento: number;
 }
 
 export async function getMemberCounts(): Promise<MemberCounts> {
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase.from("socios_estado").select("estado").eq("activo", true);
+  const { data, error } = await supabase.from("socios_estado").select("estado, documento").eq("activo", true);
   if (error) throw new Error(`No se pudieron contar los socios: ${error.message}`);
-  const counts: MemberCounts = { total: 0, al_dia: 0, por_vencer: 0, vencido: 0, pendiente_pago: 0, sin_membresia: 0 };
+  const counts: MemberCounts = { total: 0, al_dia: 0, por_vencer: 0, vencido: 0, pendiente_pago: 0, sin_membresia: 0, sin_documento: 0 };
   for (const row of data ?? []) {
     counts.total += 1;
     counts[row.estado] += 1;
+    if (!row.documento) counts.sin_documento += 1;
   }
   return counts;
 }

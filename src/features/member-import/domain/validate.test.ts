@@ -86,3 +86,47 @@ describe("validateRows", () => {
     expect(summarize(rows)).toEqual({ total: 1, ready: 1, warning: 0, error: 0 });
   });
 });
+
+describe("validateRows · documento", () => {
+  const withDocument = autoMapColumns(["Nombre", "Celular", "Cédula"]);
+  const run = (rows: (string | number | null)[][]) => validateRows(rows, withDocument, plans);
+
+  it("normalizes the document, including dots and numeric cells", () => {
+    const [dotted, numeric] = run([
+      ["Ana", "3104445566", "1.032.456.789"],
+      ["Luis", "3109998877", 52987654],
+    ]);
+    expect(dotted.member?.documento).toBe("1032456789");
+    expect(numeric.member?.documento).toBe("52987654");
+    expect(dotted.status).toBe("ready");
+  });
+
+  it("keeps the row when the document is malformed or missing, with a warning only when it was malformed", () => {
+    const [bad, blank] = run([
+      ["Ana", "3104445566", "12ab"],
+      ["Luis", "3109998877", ""],
+    ]);
+    expect(bad.status).toBe("warning");
+    expect(bad.warnings.join(" ")).toContain("Documento");
+    expect(bad.member?.documento).toBeNull();
+    expect(blank.status).toBe("ready");
+    expect(blank.member?.documento).toBeNull();
+  });
+
+  it("rejects a document repeated inside the file", () => {
+    const [first, second] = run([
+      ["Ana", "3104445566", "1032456789"],
+      ["Luis", "3109998877", "1032456789"],
+    ]);
+    expect(first.status).toBe("ready");
+    expect(second.status).toBe("error");
+    expect(second.errors[0]).toContain("fila 2");
+    expect(second.member).toBeNull();
+  });
+
+  it("works without a document column", () => {
+    const [row] = validateRows([["Ana", "3104445566"]], autoMapColumns(["Nombre", "Celular"]), plans);
+    expect(row.member?.documento).toBeNull();
+  });
+});
+
