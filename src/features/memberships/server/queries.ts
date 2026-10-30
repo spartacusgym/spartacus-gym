@@ -144,14 +144,24 @@ export interface HomeFigures {
   cancellations: number;
 }
 
-/** Income of the month (migration payments and voided ones excluded) plus the month's new and cancelled memberships. */
+/**
+ * Income of the month (migration payments and voided ones excluded) plus the month's new memberships (only of members
+ * who are still active) and cancelled memberships.
+ */
 export async function getHomeFigures(today: string): Promise<HomeFigures> {
   const supabase = await createServerSupabase();
   const { from, to } = monthRange(today);
 
   const [payments, created, cancelled] = await Promise.all([
     supabase.from("pagos").select("monto").eq("anulado", false).neq("metodo", "migracion").gte("fecha_pago", from).lte("fecha_pago", to),
-    supabase.from("membresias").select("id", { count: "exact", head: true }).eq("origen", "manual").gte("fecha_inicio", from).lte("fecha_inicio", to),
+    // A deactivated member is not an alta, even if the membership was created this month.
+    supabase
+      .from("membresias")
+      .select("id, socio:socios!membresias_socio_id_fkey!inner(activo)", { count: "exact", head: true })
+      .eq("socio.activo", true)
+      .eq("origen", "manual")
+      .gte("fecha_inicio", from)
+      .lte("fecha_inicio", to),
     supabase.from("membresias").select("id", { count: "exact", head: true }).eq("estado", "cancelada").gte("fecha_cancelacion", from).lte("fecha_cancelacion", to),
   ]);
   if (payments.error) throw new Error(`No se pudieron cargar los ingresos: ${payments.error.message}`);
