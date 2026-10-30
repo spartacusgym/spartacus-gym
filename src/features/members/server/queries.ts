@@ -1,11 +1,17 @@
 import "server-only";
+import { INACTIVITY_DAYS, lastVisitBefore } from "@/features/attendance/domain/summary";
+import { todayInBogota } from "@/shared/lib/format";
 import type { SocioEstadoRow } from "@/shared/supabase/database.types";
 import { createServerSupabase } from "@/shared/supabase/server";
+import type { MemberSort } from "../domain/list-options";
 import type { StatusFilter } from "../domain/status";
 
 export interface MemberListParams {
   q?: string;
   status: StatusFilter;
+  sort?: MemberSort;
+  /** Only members with an active membership whose last recorded visit is 7+ days old. Members without attendance data never match. */
+  away?: boolean;
 }
 
 /** Escapes PostgREST filter syntax characters in a user search term. */
@@ -13,9 +19,21 @@ function searchTerm(q: string): string {
   return q.replace(/[,()*%\\]/g, " ").trim();
 }
 
-export async function listMembers({ q, status }: MemberListParams): Promise<SocioEstadoRow[]> {
+export async function listMembers({ q, status, sort = "nombre", away = false }: MemberListParams): Promise<SocioEstadoRow[]> {
   const supabase = await createServerSupabase();
-  let query = supabase.from("socios_estado").select("*").order("nombre").limit(500);
+  let query = supabase.from("socios_estado").select("*");
+
+  // Members without attendance data go last in both visit orders: «Sin datos» is not «hace mucho».
+  if (sort === "nombre") query = query.order("nombre");
+  else query = query.order("ultima_asistencia", { ascending: sort === "visita_antigua", nullsFirst: false }).order("nombre");
+  query = query.limit(500);
+
+  if (away) {
+    query = query
+      .not("membresia_id", "is", null)
+      .not("ultima_asistencia", "is", null)
+      .lt("ultima_asistencia", lastVisitBefore(todayInBogota(), INACTIVITY_DAYS));
+  }
 
   if (status === "inactivos") query = query.eq("activo", false);
   else if (status === "sin_documento") query = query.eq("activo", true).is("documento", null);

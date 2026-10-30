@@ -2,7 +2,7 @@ import "server-only";
 import { monthRange } from "../domain/periods";
 import { listPlans, type PlanWithSchedules } from "@/features/plans/server/queries";
 import { todayInBogota } from "@/shared/lib/format";
-import type { MembresiaRow, MensajeRow, PagoRow, PrecioMembresiaRow, SocioEstadoRow } from "@/shared/supabase/database.types";
+import type { MembresiaRow, MensajeRow, PagoRow, PrecioMembresiaRow } from "@/shared/supabase/database.types";
 import { createServerSupabase } from "@/shared/supabase/server";
 
 export interface MembershipWithPlan extends MembresiaRow {
@@ -162,17 +162,4 @@ export async function getHomeFigures(today: string): Promise<HomeFigures> {
     newMemberships: created.count ?? 0,
     cancellations: cancelled.count ?? 0,
   };
-}
-
-/** Members who owe a payment, closest date first: overdue, due within the threshold, and memberships never paid. */
-export async function listToCollect(limit = 12): Promise<SocioEstadoRow[]> {
-  const supabase = await createServerSupabase();
-  const { data } = await supabase
-    .from("socios_estado")
-    .select("*")
-    .eq("activo", true)
-    .in("estado", ["vencido", "por_vencer", "pendiente_pago"])
-    .order("proximo_pago", { ascending: true, nullsFirst: true })
-    .limit(limit);
-  return data ?? [];
 }

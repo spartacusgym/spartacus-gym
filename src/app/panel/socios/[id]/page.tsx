@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { listRecentCheckIns } from "@/features/attendance/server/queries";
+import { daysSinceVisit, monthLabel, relativeVisitText, totalLabel, weekLabel } from "@/features/attendance/domain/summary";
+import { getAttendanceSummary, listRecentCheckIns } from "@/features/attendance/server/queries";
 import { requirePageAccess } from "@/features/auth/server/session";
 import { MemberForm } from "@/features/members/components/member-form";
 import { StatusBadge } from "@/features/members/components/status-badge";
@@ -19,7 +20,11 @@ import { computePaymentPeriod, dueText } from "@/features/memberships/domain/per
 import { PRICE_ORIGIN_LABEL, PRICE_REASON_LABEL, defaultEffectiveDate, entryInForce, scheduledChange } from "@/features/memberships/domain/pricing";
 import { CANCEL_REASON_LABEL, METHOD_LABEL } from "@/features/memberships/domain/schemas";
 import { getMemberFollowUp, getPriceAt, listAssignablePlans, listCompanionCandidates } from "@/features/memberships/server/queries";
+import { PaymentReminderButton } from "@/features/messages/components/payment-reminder-button";
 import { WelcomeButton } from "@/features/messages/components/welcome-button";
+import { MESSAGE_TYPE_LABEL } from "@/features/messages/domain/labels";
+import { daysSinceReminder, reminderKindFor, reminderLabel, wasRemindedRecently } from "@/features/messages/domain/payment-reminder";
+import { getLastReminder } from "@/features/messages/server/queries";
 import { frequencyText } from "@/features/plans/domain/frequency";
 import { formatCOP, formatDate, formatDateTime, formatPhone, todayInBogota } from "@/shared/lib/format";
 import { PageHeader } from "@/shared/layout/page-header";
@@ -37,8 +42,15 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
   if (!z.uuid().safeParse(id).success) notFound();
   const { creado } = await searchParams;
 
-  const [member, weights, followUp, checkIns] = await Promise.all([getMember(id), getWeightHistory(id), getMemberFollowUp(id), listRecentCheckIns(id)]);
+  const [member, weights, followUp, checkIns, attendance] = await Promise.all([
+    getMember(id),
+    getWeightHistory(id),
+    getMemberFollowUp(id),
+    listRecentCheckIns(id),
+    getAttendanceSummary(id),
+  ]);
   if (!member) notFound();
+  const lastReminder = await getLastReminder(member.id, member.estado);
 
   const today = todayInBogota();
   const { active, history, payments, messages, priceHistory } = followUp;
@@ -64,6 +76,8 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
   const welcomeSent = messages.some((m) => m.tipo === "bienvenida");
   const suggestWelcome = Boolean(active) && !welcomeSent;
   const due = dueText(member.dias_para_pago);
+  const canRemind = member.activo && Boolean(active) && reminderKindFor(member.estado) !== null;
+  const reminderDays = daysSinceReminder(lastReminder, today);
   const lateDays = member.dias_para_pago !== null && member.dias_para_pago < 0 ? -member.dias_para_pago : 0;
   const dueNote =
     member.estado === "vencido" ? `${lateDays} ${lateDays === 1 ? "día" : "días"} de mora` : member.estado === "por_vencer" && due ? `paga ${due}` : null;
@@ -140,6 +154,20 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
                     {active.companionName && <Row label="Acompañante" value={active.companionName} />}
                     {active.notas && <Row label="Notas" value={active.notas} />}
                   </div>
+                  {canRemind && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 p-3">
+                      <div className="grid gap-0.5 text-sm">
+                        <span className="font-medium">
+                          {member.estado === "por_vencer" ? "El pago está por vencer" : member.estado === "vencido" ? "El pago está vencido" : "Tiene un pago pendiente"}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {reminderLabel(reminderDays)}
+                          {!member.autoriza_whatsapp && " · Sin autorización de WhatsApp"}
+                        </span>
+                      </div>
+                      <PaymentReminderButton memberId={member.id} resend={wasRemindedRecently(reminderDays)} />
+                    </div>
+                  )}
                   <div className="grid gap-3">
                     <RegisterPaymentForm
                       membershipId={active.id}
@@ -305,8 +333,16 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
               {member.ultima_asistencia ? (
                 <>
                   <p className="text-muted-foreground">
-                    Última visita: <span className="font-medium text-foreground">{formatDateTime(member.ultima_asistencia)}</span>
+                    Última visita: <span className="font-medium text-foreground">{formatDateTime(member.ultima_asistencia)}</span>{" "}
+                    <span className="text-xs">({relativeVisitText(daysSinceVisit(member.ultima_asistencia, today))})</span>
                   </p>
+                  {attendance && (
+                    <ul className="tabular grid gap-1 rounded-lg border bg-muted/40 p-3">
+                      <li>{weekLabel(attendance.dias_semana, active?.plan)}</li>
+                      <li>{monthLabel(attendance.ingresos_mes)}</li>
+                      <li>{totalLabel(attendance.ingresos_total)}</li>
+                    </ul>
+                  )}
                   <ul className="divide-y divide-border">
                     {checkIns.map((c) => (
                       <li key={c.id} className="flex justify-between gap-3 py-2">
@@ -333,7 +369,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
                 <ul className="divide-y divide-border">
                   {messages.map((m) => (
                     <li key={m.id} className="grid gap-1 py-3 text-sm">
-                      <p className="font-medium">Bienvenida</p>
+                      <p className="font-medium">{MESSAGE_TYPE_LABEL[m.tipo]}</p>
                       <p className="line-clamp-3 text-muted-foreground">{m.texto}</p>
                       <p className="text-xs text-muted-foreground">
                         {formatDateTime(m.creado_en)}

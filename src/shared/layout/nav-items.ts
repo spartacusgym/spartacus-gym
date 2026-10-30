@@ -3,13 +3,14 @@ import type { Role } from "@/features/auth/domain/route-access";
 export interface NavItem {
   href: string;
   label: string;
-  icon: "home" | "users" | "upload" | "shield" | "plans" | "site";
+  icon: "home" | "users" | "away" | "upload" | "shield" | "plans" | "site";
   adminOnly?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/panel", label: "Inicio", icon: "home" },
   { href: "/panel/socios", label: "Socios", icon: "users" },
+  { href: "/panel/inactivos", label: "Sin venir", icon: "away" },
   { href: "/panel/socios/importar", label: "Importar", icon: "upload", adminOnly: true },
   { href: "/panel/planes", label: "Planes", icon: "plans", adminOnly: true },
   { href: "/panel/sitio", label: "Sitio", icon: "site", adminOnly: true },

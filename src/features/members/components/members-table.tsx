@@ -1,13 +1,26 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { daysSinceVisit, relativeVisitText } from "@/features/attendance/domain/summary";
 import { dueText } from "@/features/memberships/domain/periods";
-import { formatDate, formatPhone } from "@/shared/lib/format";
+import { formatDate, formatPhone, todayInBogota } from "@/shared/lib/format";
 import type { SocioEstadoRow } from "@/shared/supabase/database.types";
 import { Badge } from "@/shared/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { StatusBadge } from "./status-badge";
 
+/** Last visit date with «hace 3 días» underneath; «Sin datos» (not «nunca») when no check-in has been recorded. */
+function LastVisit({ iso, today }: { iso: string | null; today: string }) {
+  if (!iso) return <span className="text-muted-foreground">Sin datos</span>;
+  return (
+    <span className="grid">
+      <span className="tabular">{formatDate(todayInBogota(new Date(iso)))}</span>
+      <span className="text-xs text-muted-foreground">{relativeVisitText(daysSinceVisit(iso, today))}</span>
+    </span>
+  );
+}
+
 export function MembersTable({ members }: { members: SocioEstadoRow[] }) {
+  const today = todayInBogota();
   return (
     <>
       {/* Phones: cards. */}
@@ -27,6 +40,10 @@ export function MembersTable({ members }: { members: SocioEstadoRow[] }) {
                   {m.plan_nombre && <span>{m.plan_nombre}</span>}
                   {m.proximo_pago && <span>· paga el {formatDate(m.proximo_pago)}</span>}
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  Última visita:{" "}
+                  {m.ultima_asistencia ? relativeVisitText(daysSinceVisit(m.ultima_asistencia, today)) : "sin datos"}
+                </p>
               </div>
               <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
             </Link>
@@ -45,6 +62,7 @@ export function MembersTable({ members }: { members: SocioEstadoRow[] }) {
               <TableHead className="hidden lg:table-cell">Plan</TableHead>
               <TableHead>Próximo pago</TableHead>
               <TableHead>Estado</TableHead>
+              <TableHead className="hidden md:table-cell">Última visita</TableHead>
               <TableHead className="hidden xl:table-cell">RH</TableHead>
               <TableHead className="w-10">
                 <span className="sr-only">Abrir</span>
@@ -71,6 +89,9 @@ export function MembersTable({ members }: { members: SocioEstadoRow[] }) {
                 </TableCell>
                 <TableCell>
                   <StatusBadge status={m.estado} active={m.activo} />
+                </TableCell>
+                <TableCell className="hidden whitespace-nowrap md:table-cell">
+                  <LastVisit iso={m.ultima_asistencia} today={today} />
                 </TableCell>
                 <TableCell className="hidden text-muted-foreground xl:table-cell">{m.rh ?? "—"}</TableCell>
                 <TableCell>

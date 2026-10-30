@@ -1,8 +1,11 @@
 import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
+import { INACTIVITY_DAYS } from "@/features/attendance/domain/summary";
 import { requirePageAccess } from "@/features/auth/server/session";
+import { ReactivationTemplateForm } from "@/features/messages/components/reactivation-template-form";
+import { ReminderTemplateForm } from "@/features/messages/components/reminder-template-form";
 import { WelcomeTemplateForm } from "@/features/messages/components/welcome-template-form";
-import { getWelcomeTemplate } from "@/features/messages/server/queries";
+import { getReactivationTemplate, getReminderTemplates, getWelcomeTemplate } from "@/features/messages/server/queries";
 import { SiteForm } from "@/features/site/components/site-form";
 import { getSiteForEdit } from "@/features/site/server/queries";
 import { PageHeader } from "@/shared/layout/page-header";
@@ -13,7 +16,12 @@ export const metadata: Metadata = { title: "Sitio web" };
 
 export default async function SitePage() {
   await requirePageAccess("/panel/sitio");
-  const [row, welcomeTemplate] = await Promise.all([getSiteForEdit(), getWelcomeTemplate()]);
+  const [row, welcomeTemplate, reactivationTemplate, reminderTemplates] = await Promise.all([
+    getSiteForEdit(),
+    getWelcomeTemplate(),
+    getReactivationTemplate(),
+    getReminderTemplates(),
+  ]);
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -54,6 +62,37 @@ export default async function SitePage() {
           </CardHeader>
           <CardContent>
             <WelcomeTemplateForm text={welcomeTemplate} />
+          </CardContent>
+        </Card>
+      )}
+
+      {reactivationTemplate !== null && (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Plantilla para quien dejó de venir</CardTitle>
+            <CardDescription>El mensaje de WhatsApp de la lista «Sin venir», para socios con {INACTIVITY_DAYS} o más días sin entrenar.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ReactivationTemplateForm text={reactivationTemplate} />
+          </CardContent>
+        </Card>
+      )}
+
+      {(reminderTemplates.recordatorio_por_vencer !== null || reminderTemplates.recordatorio_vencido !== null) && (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Plantillas de recordatorio de pago</CardTitle>
+            <CardDescription>
+              Los mensajes de WhatsApp del botón «Recordar pago» en «Por cobrar» y en la ficha del socio. Se elige uno según su estado.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-8">
+            {reminderTemplates.recordatorio_por_vencer !== null && (
+              <ReminderTemplateForm kind="recordatorio_por_vencer" label="Para quien está por vencer" text={reminderTemplates.recordatorio_por_vencer} />
+            )}
+            {reminderTemplates.recordatorio_vencido !== null && (
+              <ReminderTemplateForm kind="recordatorio_vencido" label="Para quien está vencido o pendiente de pago" text={reminderTemplates.recordatorio_vencido} />
+            )}
           </CardContent>
         </Card>
       )}

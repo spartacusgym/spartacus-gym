@@ -1,12 +1,12 @@
 "use client";
 
-import { Globe, Home, ShieldCheck, Tags, Upload, Users } from "lucide-react";
+import { Globe, Home, ShieldCheck, Tags, Upload, UserX, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/shared/lib/utils";
 import { activeHref, type NavItem } from "./nav-items";
 
-const ICONS = { home: Home, users: Users, upload: Upload, shield: ShieldCheck, plans: Tags, site: Globe };
+const ICONS = { home: Home, users: Users, away: UserX, upload: Upload, shield: ShieldCheck, plans: Tags, site: Globe };
 
 export function MainNav({ items, variant }: { items: NavItem[]; variant: "sidebar" | "bottom" }) {
   const pathname = usePathname();

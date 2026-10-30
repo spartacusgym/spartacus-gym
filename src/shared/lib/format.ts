@@ -24,6 +24,11 @@ export function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat("es-CO", { dateStyle: "short", timeStyle: "short", timeZone: TZ }).format(new Date(iso));
 }
 
+/** Time of day in Colombia, e.g. "5:42 a. m.". */
+export function formatTime(iso: string): string {
+  return new Intl.DateTimeFormat("es-CO", { hour: "numeric", minute: "2-digit", timeZone: TZ }).format(new Date(iso));
+}
+
 /** +573001234567 → 300 123 4567 */
 export function formatPhone(phone: string): string {
   const digits = phone.replace(/^\+57/, "");

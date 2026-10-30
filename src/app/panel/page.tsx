@@ -1,22 +1,37 @@
-import { AlertTriangle, CalendarClock, ChevronRight, CircleSlash, Clock, IdCard, TrendingUp, UserCheck, UserMinus, UserPlus, Users } from "lucide-react";
+import { AlertTriangle, CalendarClock, ChevronRight, CircleSlash, Clock, IdCard, TrendingUp, UserCheck, UserMinus, UserPlus, UserX, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { INACTIVITY_DAYS } from "@/features/attendance/domain/summary";
+import { listTodayCheckIns } from "@/features/attendance/server/queries";
 import { requirePageAccess } from "@/features/auth/server/session";
 import { StatusBadge } from "@/features/members/components/status-badge";
 import { getMemberCounts } from "@/features/members/server/queries";
+import { PaymentReminderButton } from "@/features/messages/components/payment-reminder-button";
+import { daysSinceReminder, reminderLabel, wasRemindedRecently } from "@/features/messages/domain/payment-reminder";
+import { countInactiveMembers, listPaymentReminders } from "@/features/messages/server/queries";
 import { dueText } from "@/features/memberships/domain/periods";
-import { getHomeFigures, listToCollect } from "@/features/memberships/server/queries";
-import { formatCOP, formatDate, formatPhone, todayInBogota } from "@/shared/lib/format";
+import { getHomeFigures } from "@/features/memberships/server/queries";
+import { formatCOP, formatDate, formatPhone, formatTime, todayInBogota } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import { PageHeader } from "@/shared/layout/page-header";
+import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 
 export const metadata: Metadata = { title: "Inicio" };
 
+const TODAY_LIST_LIMIT = 15;
+const TO_COLLECT_LIMIT = 12;
+
 export default async function HomePage() {
   const session = await requirePageAccess("/panel");
-  const [counts, toCollect, figures] = await Promise.all([getMemberCounts(), listToCollect(), getHomeFigures(todayInBogota())]);
+  const [counts, toCollect, figures, todayCheckIns, inactiveCount] = await Promise.all([
+    getMemberCounts(),
+    listPaymentReminders(TO_COLLECT_LIMIT),
+    getHomeFigures(todayInBogota()),
+    listTodayCheckIns(TODAY_LIST_LIMIT),
+    countInactiveMembers(),
+  ]);
   const firstName = session.name.split(" ")[0];
 
   const tiles = [
@@ -58,6 +73,19 @@ export default async function HomePage() {
         </Link>
       )}
 
+      {inactiveCount > 0 && (
+        <Link
+          href="/panel/inactivos"
+          className="mt-3 flex items-center gap-3 rounded-xl border border-primary/40 bg-card p-4 text-sm transition-colors hover:border-primary"
+        >
+          <UserX className="size-5 shrink-0 text-primary" aria-hidden />
+          <span className="flex-1">
+            <strong className="tabular">{inactiveCount}</strong> {inactiveCount === 1 ? "socio" : "socios"} sin venir hace {INACTIVITY_DAYS}+ días: escríbeles por WhatsApp.
+          </span>
+          <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+        </Link>
+      )}
+
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-xl border bg-card p-4">
           <div className="flex items-center justify-between text-muted-foreground">
@@ -84,6 +112,39 @@ export default async function HomePage() {
           <p className="mt-1 text-xs text-muted-foreground">Membresías nuevas y canceladas</p>
         </div>
       </div>
+
+      <Card className="mt-6">
+        <CardHeader className="flex-row items-center justify-between gap-3">
+          <CardTitle>Ingresos de hoy</CardTitle>
+          <span className="tabular font-display text-3xl text-primary" aria-label={`${todayCheckIns.total} ingresos hoy`}>
+            {todayCheckIns.total}
+          </span>
+        </CardHeader>
+        <CardContent>
+          {todayCheckIns.latest.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">Aún no hay ingresos hoy.</p>
+          ) : (
+            <>
+              <ul className="divide-y divide-border">
+                {todayCheckIns.latest.map((c) => (
+                  <li key={c.id}>
+                    <Link href={`/panel/socios/${c.socio_id}`} className="flex items-center gap-3 py-3 hover:text-primary">
+                      <span className="tabular w-16 shrink-0 text-sm text-muted-foreground">{formatTime(c.fecha_hora)}</span>
+                      <span className="min-w-0 flex-1 truncate font-medium">{c.nombre}</span>
+                      <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {todayCheckIns.total > todayCheckIns.latest.length && (
+                <p className="pt-3 text-xs text-muted-foreground">
+                  Mostrando los últimos {todayCheckIns.latest.length} de {todayCheckIns.total} ingresos.
+                </p>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       {counts.total === 0 ? (
         <Card className="mt-6 border-dashed">
@@ -115,26 +176,50 @@ export default async function HomePage() {
             <CardTitle>Por cobrar</CardTitle>
           </CardHeader>
           <CardContent>
-            {toCollect.length === 0 ? (
+            {toCollect.rows.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">Nadie tiene pagos por cobrar en este momento.</p>
             ) : (
-              <ul className="divide-y divide-border">
-                {toCollect.map((m) => (
-                  <li key={m.id}>
-                    <Link href={`/panel/socios/${m.id}`} className="flex items-center gap-3 py-3 hover:text-primary">
-                      <div className="grid min-w-0 flex-1 gap-0.5">
-                        <p className="truncate font-medium">{m.nombre}</p>
-                        <p className="tabular text-xs text-muted-foreground">
-                          {formatPhone(m.telefono)} · {m.plan_nombre}
-                          {m.proximo_pago ? ` · paga el ${formatDate(m.proximo_pago)} (${dueText(m.dias_para_pago)})` : " · sin pagos registrados"}
-                        </p>
-                      </div>
-                      <StatusBadge status={m.estado} />
-                      <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+              <>
+                <ul className="divide-y divide-border">
+                  {toCollect.rows.map((m) => {
+                    const reminderDays = daysSinceReminder(m.ultimo_recordatorio, todayInBogota());
+                    return (
+                      <li key={m.id} className="grid gap-3 py-3 sm:grid-cols-[1fr_auto] sm:items-center">
+                        <Link href={`/panel/socios/${m.id}`} className="grid min-w-0 gap-1 hover:text-primary">
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="truncate font-medium">{m.nombre}</span>
+                            <StatusBadge status={m.estado} />
+                            {!m.autoriza_whatsapp && <Badge tone="warning">Sin autorización de WhatsApp</Badge>}
+                          </span>
+                          <span className="tabular text-xs text-muted-foreground">
+                            {formatPhone(m.telefono)} · {m.plan_nombre}
+                            {m.proximo_pago ? ` · paga el ${formatDate(m.proximo_pago)} (${dueText(m.dias_para_pago)})` : " · sin pagos registrados"}
+                          </span>
+                          <span className="text-xs text-muted-foreground">{reminderLabel(reminderDays)}</span>
+                        </Link>
+                        <PaymentReminderButton memberId={m.id} resend={wasRemindedRecently(reminderDays)} />
+                      </li>
+                    );
+                  })}
+                </ul>
+                {toCollect.total > toCollect.rows.length && (
+                  <p className="pt-3 text-xs text-muted-foreground">
+                    Mostrando los {toCollect.rows.length} más urgentes de {toCollect.total}. Ve el resto en{" "}
+                    <Link href="/panel/socios?estado=vencido" className="underline underline-offset-2 hover:text-foreground">
+                      Vencidos
                     </Link>
-                  </li>
-                ))}
-              </ul>
+                    ,{" "}
+                    <Link href="/panel/socios?estado=pendiente_pago" className="underline underline-offset-2 hover:text-foreground">
+                      Pendientes
+                    </Link>{" "}
+                    y{" "}
+                    <Link href="/panel/socios?estado=por_vencer" className="underline underline-offset-2 hover:text-foreground">
+                      Por vencer
+                    </Link>
+                    .
+                  </p>
+                )}
+              </>
             )}
           </CardContent>
         </Card>
