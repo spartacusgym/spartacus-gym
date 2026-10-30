@@ -98,7 +98,6 @@ export function buildTemplate(planNames: string[]): Buffer {
     ["plan", "No", `Uno de: ${planNames.join(" · ")}`],
     ["fecha_inicio", "No", "dd/mm/aaaa. Si hay plan y falta el vencimiento, se calcula con la duración del plan"],
     ["fecha_vencimiento", "No", "dd/mm/aaaa. Último día pagado: de ahí se calcula el próximo pago"],
-    ["id_huella", "No", "Número del socio en el huellero"],
     ["convenio", "No", "sí / no (Convenio Gran Caldas)"],
     ["autoriza_datos", "No", "sí / no: autorizó el tratamiento de datos sensibles (Ley 1581)"],
     ["autoriza_whatsapp", "No", "sí / no: acepta recibir mensajes por WhatsApp"],

@@ -7,6 +7,8 @@ export interface StaffMember {
   id: string;
   nombre: string;
   email: string;
+  /** Optional login username. */
+  usuario: string | null;
   rol: RolUsuario;
   activo: boolean;
   ultimoIngreso: string | null;
@@ -15,7 +17,7 @@ export interface StaffMember {
 /** Profiles come through RLS (admin sees all); emails and last sign-in come from Auth. */
 export async function listStaff(): Promise<StaffMember[]> {
   const supabase = await createServerSupabase();
-  const { data: profiles, error } = await supabase.from("perfiles").select("id, nombre, rol, activo").order("nombre");
+  const { data: profiles, error } = await supabase.from("perfiles").select("id, nombre, usuario, rol, activo").order("nombre");
   if (error) throw new Error(`No se pudieron cargar los usuarios: ${error.message}`);
 
   const { data: authData } = await createAdminSupabase().auth.admin.listUsers({ perPage: 200 });

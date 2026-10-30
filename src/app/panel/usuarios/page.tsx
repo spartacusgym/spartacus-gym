@@ -28,12 +28,15 @@ export default async function UsersPage() {
                   <Badge tone={u.rol === "admin" ? "warning" : "neutral"}>{ROLE_LABEL[u.rol]}</Badge>
                   {!u.activo && <Badge tone="danger">Desactivado</Badge>}
                 </p>
-                <p className="text-sm text-muted-foreground">{u.email}</p>
+                <p className="text-sm text-muted-foreground">
+                  {u.usuario && <span className="font-medium text-foreground">{u.usuario} · </span>}
+                  {u.email}
+                </p>
                 <p className="text-xs text-muted-foreground">
                   Último ingreso: {u.ultimoIngreso ? formatDateTime(u.ultimoIngreso) : "nunca"}
                 </p>
               </div>
-              <StaffRowActions id={u.id} active={u.activo} isSelf={u.id === session.userId} />
+              <StaffRowActions id={u.id} active={u.activo} isSelf={u.id === session.userId} username={u.usuario} />
             </li>
           ))}
         </ul>

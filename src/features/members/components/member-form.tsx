@@ -18,7 +18,6 @@ export interface MemberFormDefaults {
   eps?: string | null;
   edad?: number | null;
   peso_kg?: number | null;
-  id_huella?: string | null;
   notas?: string | null;
   convenio?: boolean;
   autoriza_datos?: boolean;
@@ -128,11 +127,6 @@ export function MemberForm({ action, defaults: saved = {}, submitLabel, requireD
             <FieldError id="peso_kg-error" errors={errors.peso_kg} />
           </div>
         </div>
-        <div className="grid gap-2">
-          <Label htmlFor="id_huella">ID en el huellero</Label>
-          <Input {...field("id_huella")} defaultValue={defaults.id_huella ?? ""} inputMode="numeric" />
-          <FieldError id="id_huella-error" errors={errors.id_huella} />
-        </div>
         <div className="grid gap-2 sm:col-span-2">
           <Label htmlFor="notas">Notas</Label>
           <Textarea {...field("notas")} defaultValue={defaults.notas ?? ""} rows={2} />
@@ -145,7 +139,7 @@ export function MemberForm({ action, defaults: saved = {}, submitLabel, requireD
         <Check name="convenio" label="Convenio Gran Caldas" defaultChecked={defaults.convenio} />
         <Check
           name="autoriza_datos"
-          label="Autorizó el tratamiento de datos sensibles (RH, EPS, peso, huella)"
+          label="Autorizó el tratamiento de datos sensibles (RH, EPS, peso)"
           hint="Ley 1581 de 2012. Debe existir el formato firmado en recepción."
           defaultChecked={defaults.autoriza_datos}
         />

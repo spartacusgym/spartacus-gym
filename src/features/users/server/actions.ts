@@ -7,7 +7,7 @@ import { echoValues, type ActionState } from "@/shared/lib/action-state";
 import { dbErrorMessage } from "@/shared/lib/db-errors";
 import { createAdminSupabase } from "@/shared/supabase/admin";
 import { createServerSupabase } from "@/shared/supabase/server";
-import { createStaffSchema, resetPasswordSchema } from "../domain/schemas";
+import { createStaffSchema, resetPasswordSchema, setUsernameSchema } from "../domain/schemas";
 
 const NOT_ALLOWED: ActionState = { status: "error", message: "Solo el administrador gestiona usuarios." };
 
@@ -23,9 +23,13 @@ export async function createStaff(_previous: ActionState, formData: FormData): P
       values: echoValues(formData),
     };
   }
-  const { nombre, email, rol, password } = parsed.data;
+  const { nombre, email, usuario, rol, password } = parsed.data;
 
   const admin = createAdminSupabase();
+  if (usuario && (await usernameTaken(admin, usuario))) {
+    return { status: "error", message: "Ese usuario ya está en uso.", fieldErrors: { usuario: ["Ese usuario ya está en uso."] }, values: echoValues(formData) };
+  }
+
   const { data, error } = await admin.auth.admin.createUser({
     email,
     password,
@@ -41,7 +45,7 @@ export async function createStaff(_previous: ActionState, formData: FormData): P
     };
   }
 
-  const { error: profileError } = await admin.from("perfiles").insert({ id: data.user.id, nombre, rol });
+  const { error: profileError } = await admin.from("perfiles").insert({ id: data.user.id, nombre, rol, usuario: usuario ?? null });
   if (profileError) {
     // Do not leave an Auth user without profile behind.
     await admin.auth.admin.deleteUser(data.user.id);
@@ -49,7 +53,32 @@ export async function createStaff(_previous: ActionState, formData: FormData): P
   }
 
   revalidatePath("/panel/usuarios");
-  return { status: "success", message: `Usuario ${nombre} creado. Compártele su correo y contraseña.` };
+  return { status: "success", message: `Usuario ${nombre} creado. Compártele su ${usuario ? "usuario o correo" : "correo"} y su contraseña.` };
+}
+
+/** True when another profile already uses the username (the unique index is the last guard). */
+async function usernameTaken(admin: ReturnType<typeof createAdminSupabase>, usuario: string, exceptId?: string): Promise<boolean> {
+  const { data } = await admin.from("perfiles").select("id").eq("usuario", usuario).maybeSingle();
+  return Boolean(data && data.id !== exceptId);
+}
+
+export async function setStaffUsername(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  if (!(await getAdminSession())) return NOT_ALLOWED;
+
+  const parsed = setUsernameSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return { status: "error", message: "Revisa el usuario.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  }
+  const { id, usuario } = parsed.data;
+
+  const admin = createAdminSupabase();
+  if (usuario && (await usernameTaken(admin, usuario, id))) return { status: "error", message: "Ese usuario ya está en uso." };
+
+  const { error } = await admin.from("perfiles").update({ usuario: usuario ?? null }).eq("id", id);
+  if (error) return { status: "error", message: error.code === "23505" ? "Ese usuario ya está en uso." : "No se pudo guardar el usuario." };
+
+  revalidatePath("/panel/usuarios");
+  return { status: "success", message: usuario ? "Usuario guardado." : "Usuario quitado: ahora ingresa solo con su correo." };
 }
 
 export async function setStaffActive(id: string, active: boolean): Promise<ActionState> {

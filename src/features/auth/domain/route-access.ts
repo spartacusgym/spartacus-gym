@@ -7,7 +7,7 @@ export const HOME_PATH = "/panel";
 /** Reachable without a session. Everything else is closed by default and sends anonymous visitors to the login. */
 /** `/ingreso` is the self-service check-in screen: members type their ID without signing in. */
 export const CHECK_IN_PATH = "/ingreso";
-const PUBLIC_PATHS = new Set(["/", SIGN_IN_PATH, CHECK_IN_PATH, "/robots.txt", "/sitemap.xml"]);
+const PUBLIC_PATHS = new Set(["/", SIGN_IN_PATH, CHECK_IN_PATH, "/politica-de-datos", "/robots.txt", "/sitemap.xml"]);
 
 /** Areas only the administrator may open (PRD §4 M3). Everything else in the panel is shared by both roles. */
 const ADMIN_ONLY_PATHS = ["/panel/socios/importar", "/panel/usuarios", "/panel/planes", "/panel/sitio"];

@@ -31,7 +31,6 @@ export const IMPORT_FIELDS = [
   { key: "plan", label: "Plan", required: false, example: "Plan Full", synonyms: ["membresia", "tipo de plan", "plan actual", "mensualidad"] },
   { key: "fecha_inicio", label: "Fecha de inicio", required: false, example: "01/10/2026", synonyms: ["inicio", "fecha inicio", "desde", "fecha de pago", "fecha pago", "ultimo pago"] },
   { key: "fecha_vencimiento", label: "Fecha de vencimiento", required: false, example: "31/10/2026", synonyms: ["vencimiento", "vence", "fecha vence", "hasta", "fecha fin", "fecha de corte"] },
-  { key: "id_huella", label: "ID huella", required: false, example: "105", synonyms: ["huella", "id huellero", "codigo huella", "numero huella"] },
   { key: "convenio", label: "Convenio", required: false, example: "no", synonyms: ["gran caldas", "es convenio"] },
   { key: "autoriza_datos", label: "Autoriza datos", required: false, example: "sí", synonyms: ["autorizacion", "autorizacion datos", "habeas data", "tratamiento de datos"] },
   { key: "autoriza_whatsapp", label: "Autoriza WhatsApp", required: false, example: "sí", synonyms: ["acepta whatsapp", "mensajes", "autoriza mensajes"] },

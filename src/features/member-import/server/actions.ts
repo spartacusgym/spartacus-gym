@@ -134,7 +134,7 @@ export async function commitImport(input: CommitInput): Promise<CommitResult> {
 
   if (error || !summary) {
     console.error("[import] importar_socios failed", error);
-    const detail = error?.code === "23505" ? " Un documento o un ID de huella del archivo ya está asignado a otro socio." : "";
+    const detail = error?.code === "23505" ? " Un documento del archivo ya está asignado a otro socio." : "";
     return { ok: false, message: `No se importó nada: la carga se revirtió completa.${detail}` };
   }
 

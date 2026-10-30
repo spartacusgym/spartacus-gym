@@ -23,7 +23,6 @@ export type SocioRow = {
   eps: string | null;
   edad: number | null;
   convenio: boolean;
-  id_huella: string | null;
   activo: boolean;
   autoriza_datos: boolean;
   autoriza_datos_fecha: string | null;
@@ -40,6 +39,8 @@ type SocioInsert = Partial<SocioRow> & { nombre: string; telefono: string };
 export type PerfilRow = {
   id: string;
   nombre: string;
+  /** Optional login username (lowercase); the Auth identity stays the real email. */
+  usuario: string | null;
   rol: RolUsuario;
   activo: boolean;
   creado_en: string;

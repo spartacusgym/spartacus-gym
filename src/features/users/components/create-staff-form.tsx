@@ -32,6 +32,23 @@ export function CreateStaffForm() {
         <FieldError id="email-error" errors={e.email} />
       </div>
       <div className="grid gap-2">
+        <Label htmlFor="usuario">Usuario (opcional)</Label>
+        <Input
+          id="usuario"
+          name="usuario"
+          type="text"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="recepcion1"
+          defaultValue={state.values?.usuario}
+          aria-invalid={Boolean(e.usuario)}
+          aria-describedby="usuario-error usuario-help"
+        />
+        <p id="usuario-help" className="text-xs text-muted-foreground">Con él puede ingresar en lugar del correo. El correo sirve para recuperar la contraseña.</p>
+        <FieldError id="usuario-error" errors={e.usuario} />
+      </div>
+      <div className="grid gap-2">
         <Label htmlFor="rol">Rol</Label>
         <NativeSelect id="rol" name="rol" defaultValue={state.values?.rol ?? "recepcion"}>
           <option value="recepcion">Recepción</option>

@@ -25,9 +25,10 @@ describe("autoMapColumns", () => {
     }
   });
 
-  it("does not confuse the document with the fingerprint ID", () => {
+  it("leaves a column about the fingerprint reader unmapped", () => {
     const mapping = autoMapColumns(["Nombre", "Celular", "Cédula", "ID huella"]);
-    expect(mapping).toMatchObject({ documento: 2, id_huella: 3 });
+    expect(mapping.documento).toBe(2);
+    expect(Object.values(mapping)).not.toContain(3);
   });
 });
 

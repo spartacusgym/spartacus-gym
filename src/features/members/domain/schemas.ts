@@ -92,7 +92,6 @@ export const memberSchema = z.object({
       }
       return Math.round(n * 100) / 100;
     }),
-  id_huella: optionalText(40),
   notas: optionalText(500),
   convenio: checkbox,
   autoriza_datos: checkbox,

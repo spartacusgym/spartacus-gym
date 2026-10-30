@@ -30,7 +30,6 @@ export interface ImportMember {
   edad: number | null;
   peso_kg: number | null;
   convenio: boolean;
-  id_huella: string | null;
   notas: string | null;
   autoriza_datos: boolean;
   autoriza_whatsapp: boolean;
@@ -168,7 +167,6 @@ export function validateRows(rows: Cell[][], mapping: ColumnMapping, plans: Plan
     if (!plan && !rawPlan && (inicio || vence)) warnings.push("Hay fechas pero no plan; se crea sin membresía.");
     const withMembership = Boolean(plan && vence);
 
-    const idHuella = emptyToNull(get("id_huella"));
     const notas = emptyToNull(get("notas"));
     const eps = emptyToNull(get("eps"));
 
@@ -183,7 +181,6 @@ export function validateRows(rows: Cell[][], mapping: ColumnMapping, plans: Plan
             edad,
             peso_kg: peso,
             convenio: yesNo("convenio", "Convenio"),
-            id_huella: idHuella ? idHuella.slice(0, 40) : null,
             notas: notas ? notas.slice(0, 500) : null,
             autoriza_datos: yesNo("autoriza_datos", "Autoriza datos"),
             autoriza_whatsapp: yesNo("autoriza_whatsapp", "Autoriza WhatsApp"),

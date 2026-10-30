@@ -11,9 +11,14 @@ export function SiteFooter() {
           <Image src={logo} alt="" className="size-10" />
           <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} Spartacus Gym</p>
         </div>
-        <Link href={SIGN_IN_PATH} className="inline-flex min-h-11 items-center text-xs text-muted-foreground hover:text-foreground">
-          Acceso personal
-        </Link>
+        <nav aria-label="Legal" className="flex flex-wrap items-center justify-center gap-x-5 sm:justify-end">
+          <Link href="/politica-de-datos" className="inline-flex min-h-11 items-center text-xs text-muted-foreground hover:text-foreground">
+            Política de datos personales
+          </Link>
+          <Link href={SIGN_IN_PATH} className="inline-flex min-h-11 items-center text-xs text-muted-foreground hover:text-foreground">
+            Acceso personal
+          </Link>
+        </nav>
       </div>
     </footer>
   );

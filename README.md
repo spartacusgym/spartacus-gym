@@ -15,11 +15,13 @@ Next.js 16 (App Router, Server Actions) · Tailwind 4 · componentes estilo shad
 npm install
 supabase start                      # Postgres, Auth y Studio en puertos 563xx
 cp .env.local.example .env.local    # pega los valores que imprime `supabase status`
-npm run seed:admin -- --email dueno@spartacusgym.co --password "Clave-Segura-123" --nombre "Nombre Dueño"
+npm run seed:admin -- --email s.guerreroblanco29@gmail.com --usuario spartacus_gym --nombre "Spartacus Gym"   # pide la contraseña sin mostrarla
 npm run dev                         # http://localhost:3000
 ```
 
 `supabase start` aplica `supabase/migrations/` (esquema, RLS, los 5 planes, el contenido del sitio y las funciones `importar_socios` y `guardar_plan`).
+
+El inicio de sesión acepta el **correo** o un **usuario** opcional (`spartacus_gym`). El correo real es la identidad en Supabase Auth y la vía para recuperar la contraseña; el usuario vive en `perfiles.usuario` y solo el servidor lo traduce a correo al ingresar. El administrador asigna o cambia usuarios en Usuarios. La recuperación de contraseña por correo todavía no tiene pantalla, y en Supabase Cloud requiere configurar SMTP.
 
 Variable opcional `NEXT_PUBLIC_SITE_URL` (por ejemplo `https://spartacusgym.co`): dominio público para enlaces canónicos, sitemap y vista previa al compartir. En Vercel usa el dominio de producción si no se define; en local cae a `http://localhost:3000`.
 
@@ -32,7 +34,7 @@ Variable opcional `NEXT_PUBLIC_SITE_URL` (por ejemplo `https://spartacusgym.co`)
 | `npm test` | Pruebas de reglas de negocio (Vitest) |
 | `npm run lint` / `npm run typecheck` | ESLint y TypeScript |
 | `npm run db:types` | Genera tipos desde Supabase local. **No lo dejes sobre `src/shared/supabase/database.types.ts`**: ese archivo se mantiene a mano y exporta alias (`SocioRow`, `PlanRow`…) que la app usa; sirve para comparar |
-| `npm run seed:admin` | Crea o promueve el primer administrador |
+| `npm run seed:admin` | Crea o promueve el primer administrador: `--email` (obligatorio) y `--usuario` (opcional); la contraseña se pide en la terminal |
 
 ## Estructura
 

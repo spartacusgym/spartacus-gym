@@ -3,7 +3,7 @@ import { canAccess, isPublicPath } from "./route-access";
 
 describe("route access", () => {
   it("only the website, the sign-in page, the check-in screen and the crawler files are public", () => {
-    for (const path of ["/", "/ingresar", "/ingreso", "/robots.txt", "/sitemap.xml"]) expect(isPublicPath(path)).toBe(true);
+    for (const path of ["/", "/ingresar", "/ingreso", "/politica-de-datos", "/robots.txt", "/sitemap.xml"]) expect(isPublicPath(path)).toBe(true);
     for (const path of ["/panel", "/panel/socios", "/panel/planes", "/socios", "/ingreso/otro", "/ingresos"]) expect(isPublicPath(path)).toBe(false);
   });
 

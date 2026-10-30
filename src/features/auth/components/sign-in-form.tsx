@@ -15,22 +15,23 @@ export function SignInForm() {
   return (
     <form action={formAction} className="grid gap-5" noValidate>
       <div className="grid gap-2">
-        <Label htmlFor="email">Correo</Label>
+        <Label htmlFor="usuario">Usuario o correo</Label>
         <Input
-          id="email"
-          name="email"
-          type="email"
+          id="usuario"
+          name="usuario"
+          type="text"
           autoComplete="username"
           autoCapitalize="none"
+          autoCorrect="off"
           spellCheck={false}
-          placeholder="recepcion@spartacusgym.co"
-          defaultValue={state.values?.email}
+          placeholder="spartacus_gym"
+          defaultValue={state.values?.usuario}
           className="h-12 text-base"
-          aria-invalid={Boolean(state.fieldErrors?.email)}
-          aria-describedby="email-error"
+          aria-invalid={Boolean(state.fieldErrors?.usuario)}
+          aria-describedby="usuario-error"
           required
         />
-        <FieldError id="email-error" errors={state.fieldErrors?.email} />
+        <FieldError id="usuario-error" errors={state.fieldErrors?.usuario} />
       </div>
 
       <div className="grid gap-2">
