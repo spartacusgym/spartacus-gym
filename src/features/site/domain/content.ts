@@ -13,7 +13,7 @@ export interface SiteContent {
 }
 
 export const SITE_DEFAULTS = {
-  eslogan: "Fuerza, disciplina y constancia.",
+  eslogan: "Modo Bestia",
   sobre_nosotros:
     "Spartacus Gym es un gimnasio para quienes entrenan en serio. Elige el plan que se ajuste a tu ritmo y escríbenos por WhatsApp: te ayudamos a inscribirte.",
 } as const;
