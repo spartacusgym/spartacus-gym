@@ -2,9 +2,11 @@
 
 Versión 1.3 · 28 de octubre de 2026 · Reemplaza la v1.2
 
+> **Actualización de estado (26 de noviembre de 2026).** El huellero no llegó a implementarse: la asistencia se registra con documento en `/ingreso` y la columna `socios.id_huella` fue eliminada en la migración `20261102140000_quitar_id_huella.sql`. Las menciones a M14/huella en este documento son diseño diferido, **no código existente**. La fuente de asistencia hoy es `asistencias.origen='documento'`.
+
 **Cambios frente a v1.2**
 
-- **La asistencia no bloquea nada.** El huellero está en espera de configurarse; toda la app (web, planes, socios, membresías, pagos, bienvenida y recordatorios de pago) funciona sin datos de asistencia. Solo los mensajes de «hace días no vienes» dependen de ella y se encienden cuando exista una fuente de asistencia (sección 4.1).
+- **La asistencia no bloquea nada.** Toda la app (web, planes, socios, membresías, pagos, bienvenida y recordatorios de pago) funciona sin datos de asistencia. Hoy la fuente es el documento en `/ingreso`; solo los mensajes de «hace días no vienes» dependen de ella (sección 4.1).
 - **Cada plan define su frecuencia:** todos los días, X días por semana o en un horario especial (días y franjas de horas). Se muestra en la web y en el panel (M6).
 
 **Cambios de v1.2 frente a v1.1**
@@ -82,12 +84,12 @@ Los colores salen del logo oficial. La misma identidad aplica al sitio y al pane
 | M11 | Inicio (tablero) | Al día, por vencer, vencidos, por cobrar, ingresos del mes | Sí | 2 |
 | M12 | Mensajes automáticos | Recordatorio por vencer, vencido y motivación, con proveedor de WhatsApp API | No | 3 |
 | M13 | Pasarela de pagos | Link de pago o QR (Bold, Wompi) o Bre-B, con conciliación automática | No — por definir | 4 |
-| M14 | Asistencia con huellero | Marcación por huella, días sin asistir, alertas de inactividad | No — en espera, no bloquea | 5 |
+| M14 | Asistencia (huellero diferido) | Hoy: ingreso por documento en `/ingreso`; días sin asistir y lista «Sin venir» ya funcionan | Parcial — documentación implementada; huella diferida | 5 |
 | M15 | Reportes y exportación | Ingresos por mes, bajas y motivos, exportar a Excel | Parcial (ingresos del mes) | 3 |
 
 ### 4.1 · Principio: la asistencia es opcional
 
-La asistencia (por huella o por cualquier otra vía) **enriquece** la app, pero ninguna función depende de ella para trabajar.
+La asistencia (por documento hoy, o por cualquier otra vía en el futuro) **enriquece** la app, pero ninguna función depende de ella para trabajar.
 
 | Función | ¿Necesita asistencia? |
 | --- | --- |
@@ -101,7 +103,7 @@ La asistencia (por huella o por cualquier otra vía) **enriquece** la app, pero 
 **Reglas**
 
 - El sistema distingue «sin datos» de «no ha venido»: un socio sin registros de asistencia **no** se considera inactivo ni recibe mensajes de motivación.
-- Cuando el huellero se conecte, la información de asistencia empieza a usarse desde ese día; no se infiere asistencia hacia atrás.
+- Cuando se conecte una fuente de asistencia adicional, la información empieza a usarse desde ese día; no se infiere asistencia hacia atrás.
 - Mientras tanto, recepción puede anotar a mano la última visita de un socio si quiere hacerle seguimiento (opcional, ver preguntas abiertas).
 
 ### M1 · Sitio web (landing)
@@ -155,7 +157,7 @@ El administrador edita desde «Sitio web» en el panel: número de WhatsApp, esl
 
 ### M4 · Socios (hecho en fase 1)
 
-Ficha con nombre, celular (obligatorios), RH, EPS, edad, peso con historial, ID de huella (para la fase 5), convenio, notas y autorizaciones (datos sensibles y WhatsApp). El celular es único. Un socio se desactiva, no se borra.
+Ficha con nombre, celular y documento (obligatorios), RH, EPS, edad, peso con historial, convenio, notas y autorizaciones (datos sensibles y WhatsApp). El celular y el documento son únicos. Un socio se desactiva, no se borra.
 
 ### M5 · Importador Excel (hecho en fase 1, se adapta)
 
@@ -188,7 +190,7 @@ El plan es el **catálogo**: lo que el gimnasio ofrece. El administrador lo crea
 
 - Un horario especial puede combinarse con un límite de días (ej. «3 días por semana, solo de 5:00 a 8:00 a. m.»).
 - El sistema arma el texto de la frecuencia automáticamente para la web y el panel.
-- Mientras no haya asistencia registrada, la frecuencia es **informativa**: se muestra al asignar el plan y en el seguimiento del socio, pero no bloquea ni genera alertas. Con el huellero (M14) se podrá avisar a recepción cuando alguien entre fuera de su horario o pase su límite semanal; avisar, no bloquear, salvo que el dueño decida lo contrario.
+- Mientras no haya asistencia registrada, la frecuencia es **informativa**: se muestra al asignar el plan y en el seguimiento del socio, pero no bloquea ni genera alertas. Con una fuente de asistencia (M14) se podrá avisar a recepción cuando alguien entre fuera de su horario o pase su límite semanal; hoy el límite semanal ya se valida en la RPC `registrar_ingreso` para planes `dias_por_semana`.
 
 **Planes especiales:** convenios, precios para un grupo, cortesías o promociones puntuales. Se crean como cualquier plan con «Visible en la web» apagado.
 
@@ -280,7 +282,7 @@ Conteos de socios al día, por vencer, vencidos y pendientes de pago; lista «Po
 
 ### M12–M15 · Fases posteriores
 
-- **M12 Mensajes automáticos:** recordatorios por vencer (3 días y 1 día antes) y vencido (día 0 y día 3), que **solo dependen de las fechas de pago** y pueden salir sin huellero; y motivación por inactividad, que **solo se activa cuando exista asistencia registrada** (sección 4.1); máximo 1 mensaje diario por socio; requiere proveedor de WhatsApp Business API con plantillas aprobadas por Meta y costo por conversación.
+- **M12 Mensajes automáticos:** recordatorios por vencer (3 días y 1 día antes) y vencido (día 0 y día 3), que **solo dependen de las fechas de pago** y pueden salir sin una fuente de asistencia; y motivación por inactividad, que **solo se activa cuando exista asistencia registrada** (sección 4.1); máximo 1 mensaje diario por socio; requiere proveedor de WhatsApp Business API con plantillas aprobadas por Meta y costo por conversación.
 - **M13 Pasarela de pagos (por definir):** opciones a evaluar: Bold (link de pago y QR), Wompi (link de pago, QR y botón), cobros por Bre-B. Criterios: comisión por transacción, si permite cobros recurrentes o links por socio, webhook de confirmación para registrar el pago solo, tiempo de dispersión y facilidad de vinculación del gimnasio. El modelo de pagos ya deja campos para método y referencia, así que la integración se suma sin rehacer datos.
 - **M14 Asistencia con huellero (en espera):** se conserva el diseño de v1.1 (opciones A/B/C de integración, antirrebote de 5 minutos, ID de huella sin plantillas biométricas, pendientes por vincular). Cuando se conecte, habilita última visita, días sin asistir, mensaje de motivación y avisos por frecuencia del plan. Su ausencia no bloquea ninguna otra fase.
 - **M15 Reportes:** ingresos por mes y por plan, bajas por motivo, exportación a Excel.
@@ -296,7 +298,7 @@ Conteos de socios al día, por vencer, vencidos y pendientes de pago; lista «Po
 - Se envía la bienvenida por WhatsApp con un clic y queda registrada.
 - El inicio muestra al día, por vencer, vencidos, por cobrar e ingresos del mes.
 
-**Fuera del MVP:** mensajes automáticos, pasarela de pagos, huellero, portal del socio, varias sedes, facturación electrónica.
+**Fuera del MVP:** mensajes automáticos, pasarela de pagos, huellero (diseño diferido), portal del socio, varias sedes, facturación electrónica.
 
 ## 6. Modelo de datos
 
@@ -305,11 +307,11 @@ El estado del socio y las fechas de pago se calculan, no se guardan. Todas las t
 | Tabla | Campos clave | Notas |
 | --- | --- | --- |
 | perfiles | id (= auth.users), nombre, rol, activo | Usuarios internos |
-| socios | id, nombre, telefono, rh, eps, edad, convenio, id\_huella, activo, autoriza\_datos(\_fecha), autoriza\_whatsapp, notas, origen | Teléfono único `+57…` |
+| socios | id, nombre, telefono, documento, rh, eps, edad, convenio, activo, autoriza\_datos(\_fecha), autoriza\_whatsapp, notas, origen | Teléfono único `+57…`; documento único |
 | medidas | socio\_id, peso\_kg, fecha | Historial de peso |
 | planes | id, nombre, precio, duracion\_meses, cupo\_personas, frecuencia (todos\_los\_dias / dias\_por\_semana / horario), dias\_por\_semana, descripcion, beneficios[], publico, destacado, activo, orden | Catálogo; `publico = false` es plan especial |
 | plan\_horarios | plan\_id, dias (lun…dom), hora\_inicio, hora\_fin | Franjas de los planes con horario especial |
-| asistencias | socio\_id, fecha\_hora, origen (huella / manual) | Vacía hasta que haya fuente de asistencia; ninguna pantalla falla si está vacía |
+| asistencias | socio\_id, fecha\_hora, origen (documento / manual; huella queda como etiqueta futura) | Sin datos no se cuenta como inactivo; ninguna pantalla falla si está vacía |
 | membresias | id, socio\_id, socio\_pareja\_id, plan\_id, precio, fecha\_inicio, estado (activa/cancelada), fecha\_cancelacion, motivo\_cancelacion, notas, origen | Una activa por socio (índice único parcial) |
 | pagos | id, membresia\_id, monto, metodo, referencia, fecha\_pago, periodo\_desde, periodo\_hasta, anulado, registrado\_por | Base de ingresos y fechas de pago |
 | mensajes | id, socio\_id, tipo, canal, texto, enviado\_por, creado\_en | Bienvenidas y, después, automáticos |
@@ -341,7 +343,7 @@ El sitio lee planes públicos y contenido con la clave pública (RLS permite sol
 
 ## 8. Privacidad y requisitos no funcionales
 
-La app guarda datos de salud (RH, EPS, peso) y, desde la fase 5, el identificador de huella; son **datos sensibles** según la Ley 1581 de 2012. Esto no es asesoría legal; conviene validarlo con un abogado.
+La app guarda datos de salud (RH, EPS, peso) y el documento de identidad; son **datos sensibles** según la Ley 1581 de 2012. Esto no es asesoría legal; conviene validarlo con un abogado.
 
 - Autorización expresa del socio registrada con fecha; el servicio no se condiciona a entregar datos de salud.
 - Política de tratamiento de datos publicada (enlazada desde el pie del sitio) y canal de consultas.
@@ -367,7 +369,7 @@ La app guarda datos de salud (RH, EPS, peso) y, desde la fase 5, el identificado
 | 2. MVP: sitio, planes, membresías y pagos | M1, M2, M6, M7, M8, M9, M10, M11 | En curso | Un socio nuevo llega por la web, se registra, paga y recibe su bienvenida |
 | 3. Mensajes automáticos y reportes | M12, M15 | Pendiente | Los recordatorios salen solos una semana sin duplicados |
 | 4. Pasarela de pagos | M13 | Por definir | Un pago con link o QR queda registrado sin intervención |
-| 5. Asistencia con huellero | M14 | En espera (no bloquea las demás fases) | ≥ 90 % de ingresos de una semana llegan del huellero |
+| 5. Asistencia / huellero | M14 | Ingreso por documento implementado; huella diferida | ≥ 90 % de ingresos de una semana quedan registrados |
 | 6. Piloto | Uso real y ajustes | Pendiente | Dos semanas sin planilla paralela |
 
 ## 10. Riesgos y preguntas abiertas
