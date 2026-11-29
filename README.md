@@ -1,6 +1,6 @@
 # Spartacus Gym
 
-Sitio web público y panel de gestión de Spartacus Gym. El sitio (`/`) muestra los planes y lleva a WhatsApp; el panel (`/panel`) tiene login con roles, socios con seguimiento (membresía, pagos y bienvenida por WhatsApp), importador desde Excel, planes y contenido del sitio. Siguen los mensajes automáticos, la pasarela de pagos y la asistencia por huellero.
+Sitio web público y panel de gestión de Spartacus Gym. El sitio (`/`) muestra los planes y lleva a WhatsApp; el panel (`/panel`) tiene login con roles, socios con seguimiento (membresía, pagos y bienvenida por WhatsApp), importador desde Excel, planes y contenido del sitio. El kiosco (`/ingreso`) registra la asistencia por documento. Siguen los mensajes automáticos y la pasarela de pagos; el huellero quedó como diseño diferido.
 
 - Producto: [docs/prd.md](docs/prd.md) (PRD v1.3)
 - Plan por fases: [docs/roadmap.md](docs/roadmap.md)

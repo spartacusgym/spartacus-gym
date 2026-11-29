@@ -8,7 +8,13 @@ out/
 next-env.d.ts
 .DS_Store
 supabase/.temp/
+supabase/.branches/
 coverage/
+
+# Reglas y plantillas de IA: solo en local. OpenCode lee AGENTS.md desde la raíz del proyecto.
+AGENTS.md
+docs/specs/_TEMPLATE/
+docs/decisions/
 npm-debug.log*
 
 # Real member spreadsheets stay local (personal data, Ley 1581)

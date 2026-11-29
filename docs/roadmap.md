@@ -7,7 +7,7 @@ Versión 1.1 · 28 de octubre de 2026 · Basado en el [PRD v1.3](prd.md)
 1. **Cargar la realidad primero:** login e importador van antes para que el gimnasio vea sus socios en la app desde el primer día.
 2. **Cada fase termina en algo usable**, con un criterio de "listo" verificable.
 3. **Reglas de negocio en `domain/` con pruebas** antes de conectarlas a pantallas.
-4. **La asistencia no bloquea nada:** ninguna fase depende del huellero (PRD 4.1).
+4. **La asistencia no bloquea nada:** ninguna fase depende de una fuente de asistencia; hoy es el documento en `/ingreso` (PRD 4.1).
 
 ## Lineamientos visuales (todas las fases)
 
@@ -56,4 +56,6 @@ Cambios de modelo respecto a la fase 1: planes con frecuencia (todos los días /
 - [x] Asistencia visible para el personal: en la ficha, última visita con «hace N días», días de la semana (X de N en planes por días), ingresos del mes y total; en el listado, columna «Última visita», orden por visita y filtro «Sin venir hace 7+ días» (solo socios con membresía activa y ingresos registrados; sin datos no cuenta como inactivo); en el inicio, «Ingresos de hoy». Los conteos salen de la vista `asistencia_resumen` y comparten con `registrar_ingreso` la semana lunes–domingo en hora de Colombia (`inicio_semana_bogota()`).
 - [x] Lista «Sin venir» (`/panel/inactivos`): socios con membresía y 7+ días sin ingresar (misma definición del filtro del listado), del que lleva más tiempo al que lleva menos, con estado de pago, «Último contacto» y botón de WhatsApp (`wa.me`) con la plantilla `reactivacion`, editable por el administrador en `/panel/sitio`. Cada envío queda en `mensajes`; con contacto en los últimos 7 días el botón pasa a «Reenviar» y el filtro «Sin contactar» lo oculta. Sin datos de asistencia no cuenta como inactivo. El inicio muestra cuántos socios están sin venir.
 - [x] Recordatorios de pago por WhatsApp (`wa.me`): botón «Recordar pago» en la lista «Por cobrar» del inicio (por vencer, vencido y pendiente, del más vencido al más próximo) y en la ficha del socio. La plantilla se elige por estado (`recordatorio_por_vencer` o `recordatorio_vencido`, con `{nombre}`, `{plan}`, `{monto}` y `{fecha}`), ambas editables por el administrador en `/panel/sitio`. Cada envío queda en `mensajes`; con un recordatorio en los últimos 3 días el botón pasa a «Reenviar» y se muestra «Último recordatorio». Quien no autorizó WhatsApp lleva una insignia, pero el botón sigue disponible (mensaje manual uno a uno).
+- [x] SPEC-001: `error_servidor` del kiosco diagnosticado y corregido en local; 248 tests, pantalla verificada y evidencia en `docs/specs/SPEC-001-ingreso-documento/`.
+- [ ] Repetir SPEC-001 en producción (variables de Vercel, migraciones/grants y prueba del kiosco) antes de cerrar el issue #1 — diferido por el usuario.
 - [ ] Probar la fase 2 con la planilla real, completar el contenido del sitio en la nube y desplegar.
